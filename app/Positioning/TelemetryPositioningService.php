@@ -10,6 +10,7 @@ use App\Models\DeviceInstallation;
 use App\Models\FloorPlan;
 use App\Models\PositionEstimate;
 use App\Models\SignalObservation;
+use App\Models\StaticAssetPosition;
 use App\Models\TelemetryEvent;
 use Illuminate\Support\Collection;
 
@@ -178,6 +179,11 @@ class TelemetryPositioningService
                 continue;
             }
 
+            $stockAssignment = $assignment->asset->mobility === 'static' ? $assignment : null;
+            if ($stockAssignment && $currentSignal->observed_at->lt($stockAssignment->started_at)) {
+                continue;
+            }
+
             $seenAt = $currentSignal->observed_at;
             $window = (int) config('positioning.scanner_window_seconds');
             $signals = SignalObservation::query()
@@ -188,6 +194,9 @@ class TelemetryPositioningService
                 ->get();
             $latestSeenAt = $signals->first()?->observed_at ?? $seenAt;
             $from = $latestSeenAt->copy()->subSeconds($window);
+            if ($stockAssignment && $from->lt($stockAssignment->started_at)) {
+                $from = $stockAssignment->started_at;
+            }
             $signals = $signals->filter(fn (SignalObservation $signal): bool => $signal->observed_at->gte($from))
                 ->unique('receiver_identifier')->keyBy('receiver_identifier');
             $installations = $this->activeInstallations('scanner')->filter(
@@ -198,7 +207,7 @@ class TelemetryPositioningService
 
             $this->calculateAndPersist($assignment->asset, $event, $installations, function (DeviceInstallation $installation) use ($signals): SignalObservation {
                 return $signals[BleObservationExtractor::normalizeMac($installation->device->identifier)];
-            });
+            }, $stockAssignment);
         }
     }
 
@@ -218,8 +227,13 @@ class TelemetryPositioningService
      * @param  Collection<int, DeviceInstallation>  $installations
      * @param  callable(DeviceInstallation): SignalObservation  $signalFor
      */
-    private function calculateAndPersist(Asset $asset, TelemetryEvent $event, Collection $installations, callable $signalFor): void
-    {
+    private function calculateAndPersist(
+        Asset $asset,
+        TelemetryEvent $event,
+        Collection $installations,
+        callable $signalFor,
+        ?AssetDeviceAssignment $stockAssignment = null,
+    ): void {
         $planGroup = $installations
             ->whereNotNull('floor_plan_id')
             ->groupBy('floor_plan_id')
@@ -249,7 +263,7 @@ class TelemetryPositioningService
         }
 
         $observedAt = $event->observed_at ?? $event->received_at;
-        $previousEstimate = PositionEstimate::query()
+        $previousEstimate = $stockAssignment ? null : PositionEstimate::query()
             ->where('asset_id', $asset->id)
             ->where('floor_plan_id', $floorPlan?->id)
             ->where('telemetry_event_id', '!=', $event->id)
@@ -275,6 +289,24 @@ class TelemetryPositioningService
             $observedAt,
             $previousEstimate?->filter_state,
         );
+        if ($stockAssignment) {
+            StaticAssetPosition::query()->updateOrCreate(
+                ['asset_device_assignment_id' => $stockAssignment->id, 'telemetry_event_id' => $event->id],
+                [
+                    'organization_id' => $stockAssignment->organization_id,
+                    'floor_plan_id' => $floorPlan->id,
+                    'x' => $result->x,
+                    'y' => $result->y,
+                    'accuracy_meters' => $result->accuracyMeters,
+                    'confidence' => $result->confidence,
+                    'algorithm' => $result->twoAnchor ? PositionEstimate::TWO_ANCHOR_ALGORITHM : 'rssi_multilateration',
+                    'algorithm_version' => '1.0',
+                    'observed_at' => $planGroup->map(fn (DeviceInstallation $installation) => $signalFor($installation)->observed_at)->max(),
+                    'calculated_at' => now(),
+                    'evidence' => $result->evidence,
+                ],
+            );
+        }
         $x = $filtered?->x ?? $result->x;
         $y = $filtered?->y ?? $result->y;
         $zone = $result->twoAnchor ? null : $this->zones->classify($floorPlan, $x, $y);

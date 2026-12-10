@@ -88,7 +88,7 @@
         @if($asset->exists)
             <section class="panel p-6">
                 <h2 class="font-semibold">Asignacion de dispositivo</h2>
-                @if($current = $asset->deviceAssignments->first())
+                @foreach($asset->deviceAssignments as $current)
                     <div class="my-4 rounded-xl bg-emerald-50 p-4 text-sm">
                         <strong>{{ $current->device->name }}</strong><br>
                         <code class="text-xs">{{ $current->device->identifier }}</code><br>
@@ -105,7 +105,7 @@
                             <button class="text-red-600">Finalizar asignacion</button>
                         </form>
                     </div>
-                @endif
+                @endforeach
 
                 @if($asset->mobility === 'mobile')
                     <form method="POST" action="{{ route('asset-assignments.store', $asset) }}" class="mt-5 space-y-4">
@@ -141,7 +141,7 @@
                     <form method="POST" action="{{ route('asset-assignments.store', $asset) }}" class="mt-5 space-y-4">
                         @csrf
                         <input type="hidden" name="tracking_strategy" value="mobile_beacon_fixed_scanners">
-                        <label class="field-label">Beacon del activo estatico
+                        <label class="field-label">Agregar beacon al activo estático
                             <select class="field-input js-device-select" name="device_id" required data-device-type="beacon" data-placeholder="Escribe nombre o MAC del beacon">
                                 <option value=""></option>
                                 @if($selectedAssignmentDevice?->type === 'beacon')
@@ -149,7 +149,7 @@
                                 @endif
                             </select>
                         </label>
-                        <button class="btn-primary">Asignar beacon</button>
+                        <button class="btn-primary">Agregar beacon</button>
                     </form>
                 @endif
 

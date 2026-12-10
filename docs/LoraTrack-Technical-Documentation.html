@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="generator" content="tools/build_docs_pdf.py">
-  <meta name="doc-version" content="1.6">
+  <meta name="doc-version" content="1.7">
   <title>LoraTrack - Customer Technical and User Guide</title>
   <style>
 @page {
@@ -27,6 +27,7 @@ h2 { font-size: 17pt; margin-top: 22pt; }
 h3 { font-size: 13pt; margin-top: 16pt; }
 h4 { font-size: 11pt; }
 a { color: #0b6684; text-decoration: none; }
+img { display: block; max-width: 100%; height: auto; break-inside: avoid; }
 code {
   color: #1e293b;
   background: #eef4f7;
@@ -92,7 +93,7 @@ li { margin: 2pt 0; }
 <section class="cover">
 <h1>LoraTrack</h1>
 <h2>Customer Technical and User Guide</h2>
-<p><strong>Document version:</strong> 1.6</p>
+<p><strong>Document version:</strong> 1.7</p>
 <p><strong>Classification:</strong> Public product documentation</p>
 </section>
 
@@ -117,7 +118,7 @@ li { margin: 2pt 0; }
 </tr>
 <tr>
 <td>Document version</td>
-<td>1.6</td>
+<td>1.7</td>
 </tr>
 <tr>
 <td>Audience</td>
@@ -460,6 +461,7 @@ li { margin: 2pt 0; }
 <li>Sign out when work is complete, particularly on shared workstations.</li>
 </ol>
 <p>Access is always restricted to the active organization. Users who belong to multiple organizations must verify the selected context before viewing or modifying information.</p>
+<p>Administrators can create a local account under <strong>Users and groups → Create user</strong> by choosing its role and access duration and setting its password. The account can sign in immediately with that password. Email invitations remain available from the same screen.</p>
 <h2 id="primary-navigation">Primary Navigation</h2>
 <ul>
 <li><strong>Dashboard:</strong> operational status, recent activity, locations, and alerts.</li>
@@ -469,6 +471,7 @@ li { margin: 2pt 0; }
 <li><strong>Locations:</strong> sites, buildings, floors, zones, floor plans, and known installations.</li>
 <li><strong>Connectors:</strong> telemetry and catalog integrations, subject to authorization.</li>
 <li><strong>Users and settings:</strong> memberships, roles, visual identity, and administration.</li>
+<li><strong>Support → Documentation:</strong> the technical and deployment guides, with system component and production deployment diagrams.</li>
 </ul>
 <h2 id="products-and-assets">Products and Assets</h2>
 <p>A product is a catalog definition; an asset is an individual physical unit. A SKU must not be used as the unique identifier of an asset.</p>
@@ -481,6 +484,9 @@ li { margin: 2pt 0; }
 <li>Verify the assignment start date.</li>
 </ol>
 <p>Assignments are historical records. To replace a device, close the current assignment and create a new one without altering prior records.</p>
+<h3 id="static-asset-stock">Static Asset Stock</h3>
+<p>Open <strong>Assets → Static</strong> to see the name, SKU, unit count, and locations for each static asset. In the asset editor, use <strong>Add beacon</strong> once for each tagged unit. Link each beacon only once. Two distinct active beacon links to the same asset show as two units.</p>
+<p>The stock table groups those units by floor plan and area. A fixed installation supplies a known point. Otherwise, the table uses the latest position calculated for the individual beacon and marks its location as estimated. A point outside configured areas stays in the floor's outside-area group. A linked beacon without a position stays in the stock total under <strong>Unknown location</strong>. The total represents tagged units recorded in LoraTrack.</p>
 <h2 id="devices-and-locations">Devices and Locations</h2>
 <p>Devices must be registered with their actual technical identifier. Fixed scanners and beacons require an active installation associated with a location or floor plan. Before relying on a position:</p>
 <ul>
@@ -512,6 +518,7 @@ li { margin: 2pt 0; }
 <p>Stored credentials are never displayed again. They must be changed through an explicit rotation procedure.</p>
 <h2 id="telemetry-positions-and-history">Telemetry, Positions, and History</h2>
 <p>Receiving telemetry does not guarantee that a position can be calculated. A position may remain unknown or have low confidence when anchors, coordinates, calibration data, or sufficient signal evidence are unavailable.</p>
+<p>Two references with known coordinates on the same floor can produce a low-confidence position. Three or more non-collinear references support multilateration. When two fixed scanners report the same MAC within the detection window, the operational map can display it even if the device has not been registered.</p>
 <p>When investigating an asset:</p>
 <ol>
 <li>Review the device's latest reception time.</li>

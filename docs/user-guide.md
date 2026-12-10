@@ -13,6 +13,8 @@ This guide describes the functional use of LoraTrack for administrators, supervi
 
 Access is always restricted to the active organization. Users who belong to multiple organizations must verify the selected context before viewing or modifying information.
 
+Administrators can create a local account under **Users and groups → Create user** by choosing its role and access duration and setting its password. The account can sign in immediately with that password. Email invitations remain available from the same screen.
+
 ## Primary Navigation
 
 - **Dashboard:** operational status, recent activity, locations, and alerts.
@@ -22,6 +24,7 @@ Access is always restricted to the active organization. Users who belong to mult
 - **Locations:** sites, buildings, floors, zones, floor plans, and known installations.
 - **Connectors:** telemetry and catalog integrations, subject to authorization.
 - **Users and settings:** memberships, roles, visual identity, and administration.
+- **Support → Documentation:** the technical and deployment guides, with system component and production deployment diagrams.
 
 ## Products and Assets
 
@@ -36,6 +39,12 @@ When creating or editing an asset:
 5. Verify the assignment start date.
 
 Assignments are historical records. To replace a device, close the current assignment and create a new one without altering prior records.
+
+### Static Asset Stock
+
+Open **Assets → Static** to see the name, SKU, unit count, and locations for each static asset. In the asset editor, use **Add beacon** once for each tagged unit. Link each beacon only once. Two distinct active beacon links to the same asset show as two units.
+
+The stock table groups those units by floor plan and area. A fixed installation supplies a known point. Otherwise, the table uses the latest position calculated for the individual beacon and marks its location as estimated. A point outside configured areas stays in the floor's outside-area group. A linked beacon without a position stays in the stock total under **Unknown location**. The total represents tagged units recorded in LoraTrack.
 
 ## Devices and Locations
 
@@ -74,6 +83,8 @@ Stored credentials are never displayed again. They must be changed through an ex
 ## Telemetry, Positions, and History
 
 Receiving telemetry does not guarantee that a position can be calculated. A position may remain unknown or have low confidence when anchors, coordinates, calibration data, or sufficient signal evidence are unavailable.
+
+Two references with known coordinates on the same floor can produce a low-confidence position. Three or more non-collinear references support multilateration. When two fixed scanners report the same MAC within the detection window, the operational map can display it even if the device has not been registered.
 
 When investigating an asset:
 

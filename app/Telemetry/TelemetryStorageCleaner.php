@@ -38,6 +38,10 @@ class TelemetryStorageCleaner
                 DB::table('position_estimates')->where('organization_id', $organization->id)
                     ->where('calculated_at', '<', now()->subDays($policy->positionHistoryDays)),
                 'position_estimates', $maxDeletesPerCategory, ['calculated_at', 'id'],
+            ) + $this->deleteInBatches(
+                DB::table('static_asset_positions')->where('organization_id', $organization->id)
+                    ->where('calculated_at', '<', now()->subDays($policy->positionHistoryDays)),
+                'static_asset_positions', $maxDeletesPerCategory, ['calculated_at', 'id'],
             ),
             'operational_logs' => $this->deleteInBatches(
                 DB::table('connector_activity_logs')->where('organization_id', $organization->id)
@@ -87,7 +91,9 @@ class TelemetryStorageCleaner
             'telemetry_events' => $this->expiredTelemetryQuery($organization, $policy)->count(),
             'position_estimates' => DB::table('position_estimates')
                 ->where('organization_id', $organization->id)
-                ->where('calculated_at', '<', now()->subDays($policy->positionHistoryDays))->count(),
+                ->where('calculated_at', '<', now()->subDays($policy->positionHistoryDays))->count()
+                + DB::table('static_asset_positions')->where('organization_id', $organization->id)
+                    ->where('calculated_at', '<', now()->subDays($policy->positionHistoryDays))->count(),
             'operational_logs' => DB::table('connector_activity_logs')
                 ->where('organization_id', $organization->id)
                 ->where('created_at', '<', now()->subDays($policy->operationalLogDays))->count()

@@ -1,6 +1,6 @@
 @startuml
 title LoraTrack — UML Production Deployment
-caption Physical deployment view · Baseline topology · Document version 1.5
+caption Physical deployment view · Baseline topology
 
 left to right direction
 skinparam shadowing false

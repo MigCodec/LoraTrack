@@ -13,6 +13,7 @@ class PublicDocumentationTest extends TestCase
         $this->get(route('docs.index'))
             ->assertOk()
             ->assertSee('LoraTrack Documentation')
+            ->assertSee('Document version '.trim(file_get_contents(base_path('docs/VERSION'))))
             ->assertSee('Customer Technical and User Guide')
             ->assertSee('Production Infrastructure and Operations Guide')
             ->assertSee('System Component Architecture')
@@ -30,6 +31,11 @@ class PublicDocumentationTest extends TestCase
         $response->assertOk();
         $response->assertHeader('content-type', 'application/pdf');
         $response->assertDownload('LoraTrack-Technical-Documentation.pdf');
+
+        $this->get(route('docs.download', 'deployment'))
+            ->assertOk()
+            ->assertHeader('content-type', 'application/pdf')
+            ->assertDownload('LoraTrack-Deployment-Guide.pdf');
     }
 
     public function test_unknown_document_is_not_exposed(): void
@@ -45,5 +51,9 @@ class PublicDocumentationTest extends TestCase
             ->assertOk()
             ->assertHeader('content-type', 'image/svg+xml; charset=UTF-8')
             ->assertHeader('x-content-type-options', 'nosniff');
+
+        $this->get(route('docs.diagram', 'production-deployment'))
+            ->assertOk()
+            ->assertHeader('content-type', 'image/svg+xml; charset=UTF-8');
     }
 }

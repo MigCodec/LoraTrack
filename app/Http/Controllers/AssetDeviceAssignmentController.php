@@ -25,7 +25,7 @@ class AssetDeviceAssignmentController extends Controller
         ]);
 
         DB::transaction(function () use ($asset, $validated): void {
-            Asset::query()->whereKey($asset->id)->lockForUpdate()->firstOrFail();
+            $asset = Asset::query()->whereKey($asset->id)->lockForUpdate()->firstOrFail();
 
             if (! empty($validated['device_identifier'])) {
                 if ($asset->mobility !== 'mobile' || $validated['tracking_strategy'] !== 'fixed_beacons_mobile_tracker') {
@@ -53,7 +53,23 @@ class AssetDeviceAssignmentController extends Controller
                 throw ValidationException::withMessages(['device_id' => 'El dispositivo o estrategia no corresponde al tipo de activo.']);
             }
 
-            AssetDeviceAssignment::query()->where(fn ($q) => $q->where('asset_id', $asset->id)->orWhere('device_id', $device->id))->whereNull('ended_at')->update(['ended_at' => now()]);
+            $activeAssignment = $device->assignments()->whereNull('ended_at')->first();
+            if ($asset->mobility === 'static' && $activeAssignment) {
+                if ($activeAssignment->asset_id === $asset->id && $activeAssignment->tracking_strategy === $validated['tracking_strategy']) {
+                    return;
+                }
+
+                throw ValidationException::withMessages(['device_id' => 'El beacon ya tiene una asignación activa.']);
+            }
+            if ($asset->mobility === 'mobile') {
+                if ($activeAssignment?->asset?->mobility === 'static') {
+                    throw ValidationException::withMessages(['device_id' => 'Finaliza la asignación del beacon al activo estático antes de moverlo.']);
+                }
+                AssetDeviceAssignment::query()
+                    ->where(fn ($query) => $query->where('asset_id', $asset->id)->orWhere('device_id', $device->id))
+                    ->whereNull('ended_at')
+                    ->update(['ended_at' => now()]);
+            }
             AssetDeviceAssignment::query()->create([
                 'asset_id' => $asset->id,
                 'device_id' => $device->id,

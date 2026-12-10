@@ -251,6 +251,7 @@ h2 { font-size: 17pt; margin-top: 22pt; }
 h3 { font-size: 13pt; margin-top: 16pt; }
 h4 { font-size: 11pt; }
 a { color: #0b6684; text-decoration: none; }
+img { display: block; max-width: 100%; height: auto; break-inside: avoid; }
 code {
   color: #1e293b;
   background: #eef4f7;

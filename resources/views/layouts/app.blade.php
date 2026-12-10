@@ -66,6 +66,7 @@
                 @endif
 
                 <p class="nav-section-label">Soporte</p>
+                <a class="nav-link" href="{{ route('docs.index') }}"><x-nav-icon name="help"/><span>Documentación</span></a>
                 <a class="nav-link {{ request()->routeIs('help.*') ? 'nav-link-active' : '' }}" href="{{ route('help.devices') }}"><x-nav-icon name="help"/><span>Dispositivos compatibles</span></a>
             </nav>
 

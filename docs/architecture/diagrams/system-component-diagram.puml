@@ -1,6 +1,6 @@
 @startuml
 title LoraTrack — UML Component Architecture
-caption Logical component view · Customer and production scope · Document version 1.5
+caption Logical component view · Customer and production scope
 
 top to bottom direction
 skinparam componentStyle uml2

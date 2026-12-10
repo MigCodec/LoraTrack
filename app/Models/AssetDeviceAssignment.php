@@ -8,6 +8,7 @@ use App\Models\Concerns\BelongsToOrganization;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class AssetDeviceAssignment extends Model
 {
@@ -19,6 +20,11 @@ class AssetDeviceAssignment extends Model
     protected function casts(): array
     {
         return ['started_at' => 'datetime', 'ended_at' => 'datetime'];
+    }
+
+    public function latestStaticPosition(): HasOne
+    {
+        return $this->hasOne(StaticAssetPosition::class)->latestOfMany('observed_at');
     }
 
     public function asset(): BelongsTo

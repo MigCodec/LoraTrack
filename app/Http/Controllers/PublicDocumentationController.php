@@ -59,7 +59,11 @@ class PublicDocumentationController extends Controller
             ];
         });
 
-        return view('docs.index', ['documents' => $documents, 'diagrams' => $diagrams]);
+        return view('docs.index', [
+            'documents' => $documents,
+            'diagrams' => $diagrams,
+            'version' => trim(file_get_contents($this->path('VERSION'))),
+        ]);
     }
 
     public function download(string $document): BinaryFileResponse

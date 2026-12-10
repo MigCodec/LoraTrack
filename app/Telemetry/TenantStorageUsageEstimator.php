@@ -23,6 +23,8 @@ class TenantStorageUsageEstimator
         $positions = $this->tableBytes('position_estimates', $organization->id, [
             'id', 'asset_id', 'location_id', 'floor_plan_id', 'zone_id', 'telemetry_event_id',
             'algorithm', 'algorithm_version', 'evidence', 'filter_state',
+        ]) + $this->tableBytes('static_asset_positions', $organization->id, [
+            'id', 'asset_device_assignment_id', 'floor_plan_id', 'telemetry_event_id', 'algorithm', 'algorithm_version', 'evidence',
         ]);
         $operational = $this->tableBytes('connector_activity_logs', $organization->id, [
             'id', 'connector_id', 'level', 'event', 'message', 'context',

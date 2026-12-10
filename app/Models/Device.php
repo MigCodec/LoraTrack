@@ -8,6 +8,7 @@ use App\Models\Concerns\BelongsToOrganization;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Device extends Model
 {
@@ -24,6 +25,12 @@ class Device extends Model
     public function assignments(): HasMany
     {
         return $this->hasMany(AssetDeviceAssignment::class);
+    }
+
+    public function activeInstallation(): HasOne
+    {
+        return $this->hasOne(DeviceInstallation::class)
+            ->ofMany(['started_at' => 'max', 'id' => 'max'], fn ($query) => $query->whereNull('ended_at'));
     }
 
     public function installations(): HasMany

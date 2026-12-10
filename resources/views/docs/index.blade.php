@@ -29,7 +29,7 @@
 
         <section class="p-7 sm:p-12" aria-labelledby="available-documents">
             <h2 id="available-documents" class="text-2xl font-semibold text-slate-950">Available documents</h2>
-            <p class="mt-2 text-sm text-slate-500">PDF publications use stable filenames and are updated with the product documentation.</p>
+            <p class="mt-2 text-sm text-slate-500">Document version {{ $version }}</p>
 
             <div class="mt-8 grid gap-5 md:grid-cols-2">
                 @foreach($documents as $document)

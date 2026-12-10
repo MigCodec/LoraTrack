@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Assets\StaticAssetStock;
 use App\Models\Asset;
 use App\Models\AssetDeviceAssignment;
 use App\Models\Device;
@@ -22,19 +23,29 @@ use Illuminate\View\View;
 
 class AssetController extends Controller
 {
-    public function index(Request $request): View
+    public function index(Request $request, StaticAssetStock $stock): View
     {
         $mobility = in_array($request->query('mobility'), ['mobile', 'static'], true) ? $request->query('mobility') : 'mobile';
+        $assets = Asset::query()
+            ->with(['sku.product', 'location', 'latestPosition.zone', 'latestPosition.floorPlan', 'latestPosition.telemetryEvent', 'deviceAssignments' => fn ($query) => $query->whereNull('ended_at')->with('device')])
+            ->where('mobility', $mobility)
+            ->where('status', '!=', 'archived')
+            ->latest()
+            ->paginate(25)
+            ->appends(['mobility' => $mobility]);
+        $staticStock = collect();
+        if ($mobility === 'static') {
+            $assets->getCollection()->loadCount('deviceAssignments');
+            $assets->getCollection()->load([
+                'deviceAssignments' => fn ($query) => $query->whereNull('ended_at')->with([
+                    'device.activeInstallation.floorPlan.zones', 'latestStaticPosition.floorPlan.zones',
+                ]),
+            ]);
+            $assets->getCollection()->loadMissing('latestPosition.floorPlan.zones');
+            $staticStock = $assets->getCollection()->mapWithKeys(fn (Asset $asset): array => [$asset->id => $stock->summarize($asset)]);
+        }
 
-        return view('assets.index', [
-            'assets' => Asset::query()
-                ->with(['sku.product', 'location', 'latestPosition.zone', 'latestPosition.floorPlan', 'latestPosition.telemetryEvent', 'deviceAssignments' => fn ($query) => $query->whereNull('ended_at')->with('device')])
-                ->where('mobility', $mobility)
-                ->where('status', '!=', 'archived')
-                ->latest()
-                ->paginate(25),
-            'mobility' => $mobility,
-        ]);
+        return view('assets.index', compact('assets', 'mobility', 'staticStock'));
     }
 
     public function create(Request $request): View
@@ -107,7 +118,14 @@ class AssetController extends Controller
     public function update(Request $request, Asset $asset): RedirectResponse
     {
         $validated = $this->validated($request, $asset);
-        $asset->update($this->assetData($validated));
+        DB::transaction(function () use ($asset, $validated): void {
+            $current = Asset::query()->whereKey($asset->id)->lockForUpdate()->firstOrFail();
+            if ($current->mobility === 'static' && $validated['mobility'] === 'mobile'
+                && $current->deviceAssignments()->whereNull('ended_at')->count() > 1) {
+                throw ValidationException::withMessages(['mobility' => 'Deja una sola asignación activa antes de cambiar el activo a móvil.']);
+            }
+            $asset->update($this->assetData($validated));
+        });
         $this->storePhoto($request, $asset);
 
         return back()->with('status', 'Activo actualizado.');
