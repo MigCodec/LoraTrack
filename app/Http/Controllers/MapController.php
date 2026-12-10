@@ -8,6 +8,7 @@ use App\Models\DeviceInstallation;
 use App\Models\FloorPlan;
 use App\Models\PositionEstimate;
 use App\Positioning\FloorBleDetections;
+use App\Tenancy\OrganizationContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -22,8 +23,10 @@ class MapController extends Controller
         return view('map.index', compact('plans', 'plan'));
     }
 
-    public function data(FloorPlan $floorPlan, FloorBleDetections $detections): JsonResponse
+    public function data(Request $request, FloorPlan $floorPlan, FloorBleDetections $detections): JsonResponse
     {
+        abort_if($request->routeIs('api.map.snapshot') && $floorPlan->organization_id !== app(OrganizationContext::class)->id(), 404);
+
         $positions = PositionEstimate::query()->with(['asset.sku.product', 'zone', 'telemetryEvent'])->where('floor_plan_id', $floorPlan->id)->whereIn('id', PositionEstimate::query()->selectRaw('MAX(id)')->where('floor_plan_id', $floorPlan->id)->groupBy('asset_id'))->get();
         $anchors = DeviceInstallation::query()
             ->with('device')

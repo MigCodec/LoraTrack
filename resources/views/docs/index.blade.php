@@ -50,8 +50,8 @@
         </section>
 
         <section class="border-t border-slate-200 p-7 sm:p-12" aria-labelledby="api-documentation">
-            <h2 id="api-documentation" class="text-2xl font-semibold text-slate-950">Location export API</h2>
-            <p class="mt-2 text-sm text-slate-600">Download position history with floor-plan coordinates and saved GPS coordinates.</p>
+            <h2 id="api-documentation" class="text-2xl font-semibold text-slate-950">LoraTrack API</h2>
+            <p class="mt-2 text-sm text-slate-600">Browse catalog, assets, devices and floor plans, inspect map data and download position history.</p>
             <div class="mt-4 flex flex-wrap gap-3">
                 <a class="btn-primary" href="{{ route('docs.api') }}">Open Swagger UI</a>
                 <a class="btn-secondary" href="{{ route('docs.openapi') }}">OpenAPI JSON</a>

@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="generator" content="tools/build_docs_pdf.py">
-  <meta name="doc-version" content="1.8">
+  <meta name="doc-version" content="1.9">
   <title>LoraTrack - Customer Technical and User Guide</title>
   <style>
 @page {
@@ -93,7 +93,7 @@ li { margin: 2pt 0; }
 <section class="cover">
 <h1>LoraTrack</h1>
 <h2>Customer Technical and User Guide</h2>
-<p><strong>Document version:</strong> 1.8</p>
+<p><strong>Document version:</strong> 1.9</p>
 <p><strong>Classification:</strong> Public product documentation</p>
 </section>
 
@@ -118,7 +118,7 @@ li { margin: 2pt 0; }
 </tr>
 <tr>
 <td>Document version</td>
-<td>1.8</td>
+<td>1.9</td>
 </tr>
 <tr>
 <td>Audience</td>
@@ -471,7 +471,7 @@ li { margin: 2pt 0; }
 <li><strong>Locations:</strong> sites, buildings, floors, zones, floor plans, and known installations.</li>
 <li><strong>Connectors:</strong> telemetry and catalog integrations, subject to authorization.</li>
 <li><strong>Users and settings:</strong> memberships, roles, visual identity, and administration.</li>
-<li><strong>Support → Documentation:</strong> the technical and deployment guides, with system component and production deployment diagrams. Open <strong>Swagger UI</strong> there to download position history as CSV or consult the JSON contract.</li>
+<li><strong>Support → Documentation:</strong> the technical and deployment guides, with system component and production deployment diagrams. Open <strong>Swagger UI</strong> there to query the catalog, inventory and maps or download position history as CSV.</li>
 </ul>
 <h2 id="products-and-assets">Products and Assets</h2>
 <p>A product is a catalog definition; an asset is an individual physical unit. A SKU must not be used as the unique identifier of an asset.</p>
@@ -706,7 +706,7 @@ POST /api/v1/ingest/meraki/{connector}
 <p><a id="docs-engineering-api-contracts-md"></a></p>
 <h1 id="internal-and-external-api-contracts">Internal and External API Contracts</h1>
 <h2 id="scope">Scope</h2>
-<p>This document summarizes HTTP routes for integrations, operations, and visualization. The location export API has a formal OpenAPI specification.</p>
+<p>This document summarizes HTTP routes for integrations, operations, and visualization. Swagger UI describes the read-only API v1 operations for the catalog, inventory, maps, and location history.</p>
 <h2 id="conventions">Conventions</h2>
 <ul>
 <li>Web routes require an authenticated session unless stated otherwise.</li>
@@ -715,9 +715,49 @@ POST /api/v1/ingest/meraki/{connector}
 <li>Error responses follow Laravel behavior unless explicitly customized.</li>
 <li>Examples are sanitized.</li>
 </ul>
-<h2 id="location-export-api-v1">Location Export API v1</h2>
+<h2 id="interactive-api-reference">Interactive API Reference</h2>
 <p>Open <strong>Support → Documentation → Open Swagger UI</strong>, or open <code>/docs/api</code> on the LoraTrack host. For this deployment, use <a href="https://v1.loratrack.cl/docs/api">Swagger UI</a>. The machine-readable contract is at <code>/docs/openapi.json</code>.</p>
-<p>Sign in to LoraTrack in the same browser and select the organization to export. Swagger sends the existing session cookie. The API requires map access and applies the same organization boundary to every format. For an HTTP client, send the authenticated LoraTrack session cookie along with the request.</p>
+<p>Sign in to LoraTrack in the same browser and select the organization to query. Swagger sends the existing session cookie. Every operation applies the active organization boundary. For an HTTP client, send the authenticated LoraTrack session cookie along with the request.</p>
+<table>
+<thead>
+<tr>
+<th>Operation</th>
+<th>What it returns</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>GET /api/v1/catalog/skus</code></td>
+<td>SKU codes, their product names, and base units.</td>
+</tr>
+<tr>
+<td><code>GET /api/v1/assets</code></td>
+<td>Asset IDs, inventory tags, SKU codes, mobility, and last signal.</td>
+</tr>
+<tr>
+<td><code>GET /api/v1/devices</code></td>
+<td>Registered hardware, technical identifiers, types, and last signal.</td>
+</tr>
+<tr>
+<td><code>GET /api/v1/floor-plans</code></td>
+<td>Active plan IDs, physical locations, and dimensions.</td>
+</tr>
+<tr>
+<td><code>GET /api/v1/floor-plans/{floorPlan}/map</code></td>
+<td>Latest positions on the plan, fixed references, and recent BLE detections.</td>
+</tr>
+<tr>
+<td><code>GET /api/v1/assets/{asset}/track</code></td>
+<td>Up to 1000 positions for an asset in the selected time window.</td>
+</tr>
+<tr>
+<td><code>GET /api/v1/meraki-access-points</code></td>
+<td>Meraki access points with installation and client activity summaries.</td>
+</tr>
+</tbody>
+</table>
+<p>The four inventory and plan lists accept <code>q</code>, <code>page</code>, and <code>per_page</code>. Use the <code>id</code> from the asset or plan list in the corresponding map, track, or export request. The catalog and asset lists use asset-read permission, and the floor-plan and position export routes use map-read permission. Swagger lists the query parameters for each operation.</p>
+<h2 id="location-export-api-v1">Location Export API v1</h2>
 <table>
 <thead>
 <tr>

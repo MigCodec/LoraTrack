@@ -2,7 +2,7 @@
 
 ## Scope
 
-This document summarizes HTTP routes for integrations, operations, and visualization. The location export API has a formal OpenAPI specification.
+This document summarizes HTTP routes for integrations, operations, and visualization. Swagger UI describes the read-only API v1 operations for the catalog, inventory, maps, and location history.
 
 ## Conventions
 
@@ -12,11 +12,25 @@ This document summarizes HTTP routes for integrations, operations, and visualiza
 - Error responses follow Laravel behavior unless explicitly customized.
 - Examples are sanitized.
 
-## Location Export API v1
+## Interactive API Reference
 
 Open **Support → Documentation → Open Swagger UI**, or open `/docs/api` on the LoraTrack host. For this deployment, use [Swagger UI](https://v1.loratrack.cl/docs/api). The machine-readable contract is at `/docs/openapi.json`.
 
-Sign in to LoraTrack in the same browser and select the organization to export. Swagger sends the existing session cookie. The API requires map access and applies the same organization boundary to every format. For an HTTP client, send the authenticated LoraTrack session cookie along with the request.
+Sign in to LoraTrack in the same browser and select the organization to query. Swagger sends the existing session cookie. Every operation applies the active organization boundary. For an HTTP client, send the authenticated LoraTrack session cookie along with the request.
+
+| Operation | What it returns |
+| --- | --- |
+| `GET /api/v1/catalog/skus` | SKU codes, their product names, and base units. |
+| `GET /api/v1/assets` | Asset IDs, inventory tags, SKU codes, mobility, and last signal. |
+| `GET /api/v1/devices` | Registered hardware, technical identifiers, types, and last signal. |
+| `GET /api/v1/floor-plans` | Active plan IDs, physical locations, and dimensions. |
+| `GET /api/v1/floor-plans/{floorPlan}/map` | Latest positions on the plan, fixed references, and recent BLE detections. |
+| `GET /api/v1/assets/{asset}/track` | Up to 1000 positions for an asset in the selected time window. |
+| `GET /api/v1/meraki-access-points` | Meraki access points with installation and client activity summaries. |
+
+The four inventory and plan lists accept `q`, `page`, and `per_page`. Use the `id` from the asset or plan list in the corresponding map, track, or export request. The catalog and asset lists use asset-read permission, and the floor-plan and position export routes use map-read permission. Swagger lists the query parameters for each operation.
+
+## Location Export API v1
 
 | Request | Response |
 | --- | --- |

@@ -7,6 +7,7 @@ namespace App\Http\Controllers;
 use App\Models\Asset;
 use App\Models\FloorPlan;
 use App\Models\PositionEstimate;
+use App\Tenancy\OrganizationContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -39,6 +40,8 @@ class AssetTrackController extends Controller
 
     public function data(Request $request, Asset $asset): JsonResponse
     {
+        abort_if($request->routeIs('api.assets.track') && $asset->organization_id !== app(OrganizationContext::class)->id(), 404);
+
         $validated = $request->validate([
             'floor_plan_id' => ['nullable', 'string'],
             'range' => ['nullable', 'in:1h,24h,7d,30d'],

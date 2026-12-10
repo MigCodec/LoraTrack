@@ -24,7 +24,7 @@ Administrators can create a local account under **Users and groups → Create us
 - **Locations:** sites, buildings, floors, zones, floor plans, and known installations.
 - **Connectors:** telemetry and catalog integrations, subject to authorization.
 - **Users and settings:** memberships, roles, visual identity, and administration.
-- **Support → Documentation:** the technical and deployment guides, with system component and production deployment diagrams. Open **Swagger UI** there to download position history as CSV or consult the JSON contract.
+- **Support → Documentation:** the technical and deployment guides, with system component and production deployment diagrams. Open **Swagger UI** there to query the catalog, inventory and maps or download position history as CSV.
 
 ## Products and Assets
 

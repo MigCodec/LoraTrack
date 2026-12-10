@@ -89,7 +89,7 @@ class PublicDocumentationController extends Controller
 
     public function openApi(): JsonResponse
     {
-        $spec = json_decode(file_get_contents($this->path('openapi/positions.v1.json')), true, flags: JSON_THROW_ON_ERROR);
+        $spec = json_decode(file_get_contents($this->path('openapi/api.v1.json')), true, flags: JSON_THROW_ON_ERROR);
         $spec['info']['version'] = trim(file_get_contents($this->path('VERSION')));
         $spec['components']['securitySchemes']['BrowserSession']['name'] = config('session.cookie');
 

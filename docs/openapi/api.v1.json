@@ -1,0 +1,1692 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "LoraTrack · API v1",
+    "description": "Consulta el catálogo, el inventario, el estado de un plano y el historial de posiciones de la organización activa. Para probar las operaciones, inicia sesión en LoraTrack en el mismo navegador."
+  },
+  "servers": [
+    {
+      "url": "/"
+    }
+  ],
+  "paths": {
+    "/api/v1/positions": {
+      "get": {
+        "operationId": "exportPositions",
+        "summary": "Exportar posiciones históricas",
+        "description": "Cada fila es una estimación guardada. Las coordenadas originales del cálculo y las geográficas están disponibles solo cuando fueron almacenadas. Un filtro de un activo o plano de otra organización devuelve cero coincidencias.",
+        "security": [
+          {
+            "BrowserSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "format",
+            "in": "query",
+            "description": "JSON paginado o descarga CSV.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "json",
+                "csv"
+              ],
+              "default": "json"
+            }
+          },
+          {
+            "name": "scope",
+            "in": "query",
+            "description": "Historial de activos o posiciones por beacon vinculado a una unidad estática.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "asset",
+                "static_unit"
+              ],
+              "default": "asset"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "description": "Primer día UTC incluido, según calculated_at. Por defecto, hoy menos seis días.",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "description": "Último día UTC incluido. Por defecto, hoy. El rango máximo es de 31 días.",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "asset_id",
+            "in": "query",
+            "description": "ULID del activo.",
+            "schema": {
+              "type": "string",
+              "minLength": 26,
+              "maxLength": 26
+            }
+          },
+          {
+            "name": "floor_plan_id",
+            "in": "query",
+            "description": "ULID del plano.",
+            "schema": {
+              "type": "string",
+              "minLength": 26,
+              "maxLength": 26
+            }
+          },
+          {
+            "name": "per_page",
+            "in": "query",
+            "description": "Posiciones por página de JSON.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 500,
+              "default": 100
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "description": "Número de página de JSON.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000000,
+              "default": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Posiciones de la organización activa.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "next_page"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Position"
+                      }
+                    },
+                    "next_page": {
+                      "type": "integer",
+                      "nullable": true,
+                      "description": "Valor del parámetro page para continuar. Null al terminar."
+                    }
+                  }
+                }
+              },
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                },
+                "example": "id,scope,asset_id,asset_tag,asset_name,sku,device_id,floor_plan_id,location_id,zone_id,local_crs,x_m,y_m,z_m,raw_x_m,raw_y_m,gps_crs,latitude,longitude,accuracy_m,confidence,algorithm,algorithm_version,observed_at,received_at,calculated_at\n"
+              }
+            }
+          },
+          "401": {
+            "description": "Sin sesión de LoraTrack."
+          },
+          "403": {
+            "description": "Sin acceso a la organización activa o al mapa."
+          },
+          "422": {
+            "description": "Parámetros de consulta inválidos."
+          },
+          "429": {
+            "description": "Límite de 30 solicitudes por minuto excedido."
+          }
+        },
+        "tags": [
+          "Posiciones e historial"
+        ]
+      }
+    },
+    "/api/v1/assets": {
+      "get": {
+        "operationId": "listAssets",
+        "summary": "Buscar activos",
+        "tags": [
+          "Catálogo e inventario"
+        ],
+        "security": [
+          {
+            "BrowserSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "description": "Buscar por nombre, etiqueta o SKU.",
+            "schema": {
+              "type": "string",
+              "maxLength": 80
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "description": "Página solicitada.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000000,
+              "default": 1
+            }
+          },
+          {
+            "name": "per_page",
+            "in": "query",
+            "description": "Filas por página.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Datos de la organización activa.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "next_page"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/AssetSummary"
+                      }
+                    },
+                    "next_page": {
+                      "type": "integer",
+                      "description": "Próxima página o null al terminar.",
+                      "nullable": true
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sin sesión de LoraTrack."
+          },
+          "403": {
+            "description": "Sin acceso a la organización activa o sin permiso."
+          },
+          "422": {
+            "description": "Parámetros de consulta inválidos."
+          },
+          "429": {
+            "description": "Límite de solicitudes superado."
+          }
+        }
+      }
+    },
+    "/api/v1/catalog/skus": {
+      "get": {
+        "operationId": "listSkus",
+        "summary": "Buscar productos y SKU",
+        "tags": [
+          "Catálogo e inventario"
+        ],
+        "security": [
+          {
+            "BrowserSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "description": "Buscar por nombre del producto, nombre del SKU o código.",
+            "schema": {
+              "type": "string",
+              "maxLength": 80
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "description": "Página solicitada.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000000,
+              "default": 1
+            }
+          },
+          {
+            "name": "per_page",
+            "in": "query",
+            "description": "Filas por página.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Datos de la organización activa.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "next_page"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/CatalogSku"
+                      }
+                    },
+                    "next_page": {
+                      "type": "integer",
+                      "description": "Próxima página o null al terminar.",
+                      "nullable": true
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sin sesión de LoraTrack."
+          },
+          "403": {
+            "description": "Sin acceso a la organización activa o sin permiso."
+          },
+          "422": {
+            "description": "Parámetros de consulta inválidos."
+          },
+          "429": {
+            "description": "Límite de solicitudes superado."
+          }
+        }
+      }
+    },
+    "/api/v1/devices": {
+      "get": {
+        "operationId": "listDevices",
+        "summary": "Buscar dispositivos",
+        "tags": [
+          "Infraestructura"
+        ],
+        "security": [
+          {
+            "BrowserSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "description": "Buscar por nombre, identificador o modelo.",
+            "schema": {
+              "type": "string",
+              "maxLength": 80
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "description": "Página solicitada.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000000,
+              "default": 1
+            }
+          },
+          {
+            "name": "per_page",
+            "in": "query",
+            "description": "Filas por página.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Datos de la organización activa.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "next_page"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/DeviceSummary"
+                      }
+                    },
+                    "next_page": {
+                      "type": "integer",
+                      "description": "Próxima página o null al terminar.",
+                      "nullable": true
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sin sesión de LoraTrack."
+          },
+          "403": {
+            "description": "Sin acceso a la organización activa o sin permiso."
+          },
+          "422": {
+            "description": "Parámetros de consulta inválidos."
+          },
+          "429": {
+            "description": "Límite de solicitudes superado."
+          }
+        }
+      }
+    },
+    "/api/v1/floor-plans": {
+      "get": {
+        "operationId": "listFloorPlans",
+        "summary": "Buscar planos activos",
+        "tags": [
+          "Planos y mapa"
+        ],
+        "security": [
+          {
+            "BrowserSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "description": "Buscar por plano o ubicación.",
+            "schema": {
+              "type": "string",
+              "maxLength": 80
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "description": "Página solicitada.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000000,
+              "default": 1
+            }
+          },
+          {
+            "name": "per_page",
+            "in": "query",
+            "description": "Filas por página.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Datos de la organización activa.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "next_page"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/FloorPlanSummary"
+                      }
+                    },
+                    "next_page": {
+                      "type": "integer",
+                      "description": "Próxima página o null al terminar.",
+                      "nullable": true
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sin sesión de LoraTrack."
+          },
+          "403": {
+            "description": "Sin acceso a la organización activa o sin permiso."
+          },
+          "422": {
+            "description": "Parámetros de consulta inválidos."
+          },
+          "429": {
+            "description": "Límite de solicitudes superado."
+          }
+        }
+      }
+    },
+    "/api/v1/assets/{asset}/track": {
+      "get": {
+        "operationId": "getAssetTrack",
+        "summary": "Consultar recorrido de un activo",
+        "tags": [
+          "Posiciones e historial"
+        ],
+        "security": [
+          {
+            "BrowserSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "asset",
+            "in": "path",
+            "description": "ULID obtenido de Buscar activos.",
+            "schema": {
+              "type": "string",
+              "minLength": 26,
+              "maxLength": 26
+            },
+            "required": true
+          },
+          {
+            "name": "floor_plan_id",
+            "in": "query",
+            "description": "Plano que contiene posiciones de este activo.",
+            "schema": {
+              "type": "string",
+              "minLength": 26,
+              "maxLength": 26
+            }
+          },
+          {
+            "name": "range",
+            "in": "query",
+            "description": "Ventana relativa a to cuando no se indica from.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1h",
+                "24h",
+                "7d",
+                "30d"
+              ],
+              "default": "24h"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "description": "Inicio, según la hora de cálculo.",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "description": "Fin de la ventana.",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "after",
+            "in": "query",
+            "description": "Devuelve lecturas calculadas después de este instante.",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Datos de la organización activa.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "asset",
+                    "floor_plan",
+                    "generated_at",
+                    "from",
+                    "to",
+                    "positions"
+                  ],
+                  "properties": {
+                    "asset": {
+                      "type": "object",
+                      "required": [
+                        "id",
+                        "name",
+                        "asset_tag",
+                        "mobility",
+                        "last_seen_at"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "minLength": 26,
+                          "maxLength": 26
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "asset_tag": {
+                          "type": "string"
+                        },
+                        "mobility": {
+                          "type": "string"
+                        },
+                        "last_seen_at": {
+                          "type": "string",
+                          "format": "date-time",
+                          "nullable": true
+                        }
+                      }
+                    },
+                    "floor_plan": {
+                      "type": "object",
+                      "required": [
+                        "id",
+                        "name",
+                        "width_meters",
+                        "height_meters"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "minLength": 26,
+                          "maxLength": 26
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "width_meters": {
+                          "type": "number"
+                        },
+                        "height_meters": {
+                          "type": "number"
+                        }
+                      },
+                      "nullable": true
+                    },
+                    "generated_at": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "from": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "to": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "positions": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/TrackPosition"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sin sesión de LoraTrack."
+          },
+          "403": {
+            "description": "Sin acceso a la organización activa o sin permiso."
+          },
+          "422": {
+            "description": "Parámetros de consulta inválidos."
+          },
+          "404": {
+            "description": "El recurso no existe o no pertenece a la organización activa."
+          },
+          "429": {
+            "description": "Límite de solicitudes superado."
+          }
+        },
+        "description": "Devuelve hasta 1000 posiciones, ordenadas de la más antigua a la más reciente."
+      }
+    },
+    "/api/v1/floor-plans/{floorPlan}/map": {
+      "get": {
+        "operationId": "getFloorMap",
+        "summary": "Consultar estado del mapa",
+        "tags": [
+          "Planos y mapa"
+        ],
+        "security": [
+          {
+            "BrowserSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "floorPlan",
+            "in": "path",
+            "description": "ULID obtenido de Buscar planos activos.",
+            "schema": {
+              "type": "string",
+              "minLength": 26,
+              "maxLength": 26
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Datos de la organización activa.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "generated_at",
+                    "anchors",
+                    "positions",
+                    "detections"
+                  ],
+                  "properties": {
+                    "generated_at": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "anchors": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/MapAnchor"
+                      }
+                    },
+                    "positions": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/MapAsset"
+                      }
+                    },
+                    "detections": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/MapDetection"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sin sesión de LoraTrack."
+          },
+          "403": {
+            "description": "Sin acceso a la organización activa o sin permiso."
+          },
+          "422": {
+            "description": "Parámetros de consulta inválidos."
+          },
+          "404": {
+            "description": "El recurso no existe o no pertenece a la organización activa."
+          },
+          "429": {
+            "description": "Límite de solicitudes superado."
+          }
+        },
+        "description": "Incluye referencias fijas, última posición por activo en el plano y detecciones BLE recientes. X e Y sin sufijo están normalizadas de 0 a 1."
+      }
+    },
+    "/api/v1/meraki-access-points": {
+      "get": {
+        "operationId": "listMerakiAccessPoints",
+        "summary": "Consultar AP Meraki",
+        "tags": [
+          "Infraestructura"
+        ],
+        "security": [
+          {
+            "BrowserSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "description": "Buscar por nombre, identificador, modelo, serial o red.",
+            "schema": {
+              "type": "string",
+              "maxLength": 80
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "description": "Página solicitada.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Datos de la organización activa.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta",
+                    "links"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/MerakiAccessPoint"
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "required": [
+                        "current_page",
+                        "from",
+                        "last_page",
+                        "per_page",
+                        "to",
+                        "total"
+                      ],
+                      "properties": {
+                        "current_page": {
+                          "type": "integer"
+                        },
+                        "from": {
+                          "type": "integer",
+                          "nullable": true
+                        },
+                        "last_page": {
+                          "type": "integer"
+                        },
+                        "per_page": {
+                          "type": "integer"
+                        },
+                        "to": {
+                          "type": "integer",
+                          "nullable": true
+                        },
+                        "total": {
+                          "type": "integer"
+                        }
+                      }
+                    },
+                    "links": {
+                      "type": "object",
+                      "required": [
+                        "first",
+                        "last",
+                        "next",
+                        "prev"
+                      ],
+                      "properties": {
+                        "first": {
+                          "type": "string"
+                        },
+                        "last": {
+                          "type": "string"
+                        },
+                        "next": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "prev": {
+                          "type": "string",
+                          "nullable": true
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sin sesión de LoraTrack."
+          },
+          "403": {
+            "description": "Sin acceso a la organización activa o sin permiso."
+          },
+          "422": {
+            "description": "Parámetros de consulta inválidos."
+          }
+        },
+        "description": "Lista 50 AP por página con ubicación y conteo de clientes observados en la ventana de retención."
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "BrowserSession": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "laravel_session",
+        "description": "Cookie de sesión del navegador. Usa el inicio de sesión de LoraTrack."
+      }
+    },
+    "schemas": {
+      "Position": {
+        "type": "object",
+        "required": [
+          "id",
+          "scope",
+          "asset_id",
+          "asset_tag",
+          "asset_name",
+          "sku",
+          "device_id",
+          "floor_plan_id",
+          "location_id",
+          "zone_id",
+          "local_crs",
+          "x_m",
+          "y_m",
+          "z_m",
+          "raw_x_m",
+          "raw_y_m",
+          "gps_crs",
+          "latitude",
+          "longitude",
+          "accuracy_m",
+          "confidence",
+          "algorithm",
+          "algorithm_version",
+          "observed_at",
+          "received_at",
+          "calculated_at"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "ULID de la estimación."
+          },
+          "scope": {
+            "type": "string",
+            "description": "Nivel de la estimación.",
+            "enum": [
+              "asset",
+              "static_unit"
+            ]
+          },
+          "asset_id": {
+            "type": "string",
+            "description": "ULID del activo vinculado.",
+            "nullable": true
+          },
+          "asset_tag": {
+            "type": "string",
+            "description": "Identificador de inventario.",
+            "nullable": true
+          },
+          "asset_name": {
+            "type": "string",
+            "description": "Nombre del activo.",
+            "nullable": true
+          },
+          "sku": {
+            "type": "string",
+            "description": "Código del SKU vinculado.",
+            "nullable": true
+          },
+          "device_id": {
+            "type": "string",
+            "description": "ULID del beacon en static_unit.",
+            "nullable": true
+          },
+          "floor_plan_id": {
+            "type": "string",
+            "description": "ULID del plano de referencia.",
+            "nullable": true
+          },
+          "location_id": {
+            "type": "string",
+            "description": "ULID de la ubicación física.",
+            "nullable": true
+          },
+          "zone_id": {
+            "type": "string",
+            "description": "ULID del área, cuando la estimación del activo la tiene registrada.",
+            "nullable": true
+          },
+          "local_crs": {
+            "type": "string",
+            "description": "floor_plan_meters si X/Y tienen un plano de referencia.",
+            "nullable": true
+          },
+          "x_m": {
+            "type": "number",
+            "description": "Coordenada X en metros.",
+            "nullable": true
+          },
+          "y_m": {
+            "type": "number",
+            "description": "Coordenada Y en metros.",
+            "nullable": true
+          },
+          "z_m": {
+            "type": "number",
+            "description": "Altura local en metros, si se guardó.",
+            "nullable": true
+          },
+          "raw_x_m": {
+            "type": "number",
+            "description": "X del cálculo antes de filtros, si se guardó.",
+            "nullable": true
+          },
+          "raw_y_m": {
+            "type": "number",
+            "description": "Y del cálculo antes de filtros, si se guardó.",
+            "nullable": true
+          },
+          "gps_crs": {
+            "type": "string",
+            "description": "EPSG:4326 si hay un par de coordenadas geográficas.",
+            "nullable": true
+          },
+          "latitude": {
+            "type": "number",
+            "description": "Latitud almacenada, en grados decimales.",
+            "nullable": true
+          },
+          "longitude": {
+            "type": "number",
+            "description": "Longitud almacenada, en grados decimales.",
+            "nullable": true
+          },
+          "accuracy_m": {
+            "type": "number",
+            "description": "Margen de error estimado en metros.",
+            "nullable": true
+          },
+          "confidence": {
+            "type": "number",
+            "description": "Confianza en una escala de 0 a 1.",
+            "nullable": true
+          },
+          "algorithm": {
+            "type": "string",
+            "description": "Método de cálculo."
+          },
+          "algorithm_version": {
+            "type": "string",
+            "description": "Versión del método."
+          },
+          "observed_at": {
+            "type": "string",
+            "description": "Instante de observación, en UTC.",
+            "format": "date-time",
+            "nullable": true
+          },
+          "received_at": {
+            "type": "string",
+            "description": "Instante de recepción, en UTC.",
+            "format": "date-time",
+            "nullable": true
+          },
+          "calculated_at": {
+            "type": "string",
+            "description": "Instante de cálculo, en UTC.",
+            "format": "date-time"
+          }
+        }
+      },
+      "AssetSummary": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "asset_tag",
+          "sku",
+          "mobility",
+          "status",
+          "last_seen_at"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 26,
+            "maxLength": 26
+          },
+          "name": {
+            "type": "string"
+          },
+          "asset_tag": {
+            "type": "string"
+          },
+          "sku": {
+            "type": "string",
+            "nullable": true
+          },
+          "mobility": {
+            "type": "string",
+            "enum": [
+              "mobile",
+              "static"
+            ]
+          },
+          "status": {
+            "type": "string"
+          },
+          "last_seen_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        }
+      },
+      "CatalogSku": {
+        "type": "object",
+        "required": [
+          "id",
+          "code",
+          "name",
+          "product_id",
+          "product_name",
+          "base_unit",
+          "status"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 26,
+            "maxLength": 26
+          },
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string",
+            "nullable": true
+          },
+          "product_id": {
+            "type": "string",
+            "minLength": 26,
+            "maxLength": 26
+          },
+          "product_name": {
+            "type": "string",
+            "nullable": true
+          },
+          "base_unit": {
+            "type": "string",
+            "nullable": true
+          },
+          "status": {
+            "type": "string"
+          }
+        }
+      },
+      "DeviceSummary": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "identifier",
+          "type",
+          "model",
+          "status",
+          "last_seen_at"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 26,
+            "maxLength": 26
+          },
+          "name": {
+            "type": "string"
+          },
+          "identifier": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "model": {
+            "type": "string",
+            "nullable": true
+          },
+          "status": {
+            "type": "string"
+          },
+          "last_seen_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        }
+      },
+      "FloorPlanSummary": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "location_id",
+          "location_name",
+          "view_mode",
+          "width_meters",
+          "height_meters",
+          "depth_meters"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 26,
+            "maxLength": 26
+          },
+          "name": {
+            "type": "string"
+          },
+          "location_id": {
+            "type": "string",
+            "minLength": 26,
+            "maxLength": 26
+          },
+          "location_name": {
+            "type": "string",
+            "nullable": true
+          },
+          "view_mode": {
+            "type": "string",
+            "enum": [
+              "2d",
+              "3d"
+            ]
+          },
+          "width_meters": {
+            "type": "number"
+          },
+          "height_meters": {
+            "type": "number"
+          },
+          "depth_meters": {
+            "type": "number",
+            "nullable": true
+          }
+        }
+      },
+      "TrackPosition": {
+        "type": "object",
+        "required": [
+          "id",
+          "floor_plan_id",
+          "floor_plan_name",
+          "zone",
+          "x",
+          "y",
+          "x_meters",
+          "y_meters",
+          "out_of_bounds",
+          "confidence",
+          "accuracy_meters",
+          "relative_error",
+          "algorithm",
+          "algorithm_version",
+          "calculated_at",
+          "observed_at",
+          "received_at",
+          "stale",
+          "evidence_count"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 26,
+            "maxLength": 26
+          },
+          "floor_plan_id": {
+            "type": "string",
+            "minLength": 26,
+            "maxLength": 26
+          },
+          "floor_plan_name": {
+            "type": "string",
+            "nullable": true
+          },
+          "zone": {
+            "type": "string",
+            "nullable": true
+          },
+          "x": {
+            "type": "number"
+          },
+          "y": {
+            "type": "number"
+          },
+          "x_meters": {
+            "type": "number"
+          },
+          "y_meters": {
+            "type": "number"
+          },
+          "out_of_bounds": {
+            "type": "boolean"
+          },
+          "confidence": {
+            "type": "number"
+          },
+          "accuracy_meters": {
+            "type": "number"
+          },
+          "relative_error": {
+            "type": "number"
+          },
+          "algorithm": {
+            "type": "string"
+          },
+          "algorithm_version": {
+            "type": "string"
+          },
+          "calculated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "observed_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "received_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "stale": {
+            "type": "boolean"
+          },
+          "evidence_count": {
+            "type": "integer"
+          }
+        }
+      },
+      "MapAnchor": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "identifier",
+          "type",
+          "x",
+          "y",
+          "x_meters",
+          "y_meters",
+          "z_meters"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 26,
+            "maxLength": 26
+          },
+          "name": {
+            "type": "string"
+          },
+          "identifier": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "x": {
+            "type": "number"
+          },
+          "y": {
+            "type": "number"
+          },
+          "x_meters": {
+            "type": "number"
+          },
+          "y_meters": {
+            "type": "number"
+          },
+          "z_meters": {
+            "type": "number"
+          }
+        }
+      },
+      "MapAsset": {
+        "type": "object",
+        "required": [
+          "asset_id",
+          "name",
+          "sku",
+          "product",
+          "zone",
+          "track_url",
+          "x",
+          "y",
+          "x_meters",
+          "y_meters",
+          "z_meters",
+          "raw_x_meters",
+          "raw_y_meters",
+          "out_of_bounds",
+          "confidence",
+          "accuracy_meters",
+          "relative_error",
+          "error_radius_x",
+          "error_radius_y",
+          "algorithm",
+          "algorithm_version",
+          "calculated_at",
+          "last_seen_at",
+          "observed_at",
+          "received_at",
+          "stale",
+          "evidence"
+        ],
+        "properties": {
+          "asset_id": {
+            "type": "string",
+            "minLength": 26,
+            "maxLength": 26
+          },
+          "name": {
+            "type": "string"
+          },
+          "sku": {
+            "type": "string",
+            "nullable": true
+          },
+          "product": {
+            "type": "string",
+            "nullable": true
+          },
+          "zone": {
+            "type": "string",
+            "nullable": true
+          },
+          "track_url": {
+            "type": "string"
+          },
+          "x": {
+            "type": "number"
+          },
+          "y": {
+            "type": "number"
+          },
+          "x_meters": {
+            "type": "number"
+          },
+          "y_meters": {
+            "type": "number"
+          },
+          "z_meters": {
+            "type": "number"
+          },
+          "raw_x_meters": {
+            "type": "number",
+            "nullable": true
+          },
+          "raw_y_meters": {
+            "type": "number",
+            "nullable": true
+          },
+          "out_of_bounds": {
+            "type": "boolean"
+          },
+          "confidence": {
+            "type": "number"
+          },
+          "accuracy_meters": {
+            "type": "number"
+          },
+          "relative_error": {
+            "type": "number"
+          },
+          "error_radius_x": {
+            "type": "number"
+          },
+          "error_radius_y": {
+            "type": "number"
+          },
+          "algorithm": {
+            "type": "string"
+          },
+          "algorithm_version": {
+            "type": "string"
+          },
+          "calculated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "last_seen_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "observed_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "received_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "stale": {
+            "type": "boolean"
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          }
+        }
+      },
+      "MapDetection": {
+        "type": "object",
+        "required": [
+          "mac",
+          "name",
+          "observed_at",
+          "x",
+          "y",
+          "x_meters",
+          "y_meters",
+          "confidence",
+          "accuracy_meters",
+          "algorithm",
+          "algorithm_version",
+          "evidence"
+        ],
+        "properties": {
+          "mac": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "observed_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "x": {
+            "type": "number"
+          },
+          "y": {
+            "type": "number"
+          },
+          "x_meters": {
+            "type": "number"
+          },
+          "y_meters": {
+            "type": "number"
+          },
+          "confidence": {
+            "type": "number"
+          },
+          "accuracy_meters": {
+            "type": "number"
+          },
+          "algorithm": {
+            "type": "string"
+          },
+          "algorithm_version": {
+            "type": "string"
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          }
+        }
+      },
+      "MerakiAccessPoint": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "identifier",
+          "model",
+          "serial",
+          "network_id",
+          "reported_latitude",
+          "reported_longitude",
+          "status_label",
+          "status_class",
+          "location_label",
+          "clients_count",
+          "last_activity_human",
+          "last_activity_at",
+          "last_activity_label"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 26,
+            "maxLength": 26
+          },
+          "name": {
+            "type": "string"
+          },
+          "identifier": {
+            "type": "string"
+          },
+          "model": {
+            "type": "string",
+            "nullable": true
+          },
+          "serial": {
+            "type": "string",
+            "nullable": true
+          },
+          "network_id": {
+            "type": "string",
+            "nullable": true
+          },
+          "reported_latitude": {
+            "description": "Latitud reportada cuando está disponible."
+          },
+          "reported_longitude": {
+            "description": "Longitud reportada cuando está disponible."
+          },
+          "status_label": {
+            "type": "string"
+          },
+          "status_class": {
+            "type": "string"
+          },
+          "location_label": {
+            "type": "string"
+          },
+          "clients_count": {
+            "type": "integer"
+          },
+          "last_activity_human": {
+            "type": "string"
+          },
+          "last_activity_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "last_activity_label": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      }
+    }
+  },
+  "tags": [
+    {
+      "name": "Catálogo e inventario"
+    },
+    {
+      "name": "Planos y mapa"
+    },
+    {
+      "name": "Posiciones e historial"
+    },
+    {
+      "name": "Infraestructura"
+    }
+  ]
+}

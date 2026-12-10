@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>API de ubicaciones · LoraTrack</title>
+    <title>API v1 · LoraTrack</title>
     <link rel="stylesheet" href="{{ asset('css/app.css') }}">
     <link rel="stylesheet" href="{{ asset('vendor/swagger-ui/5.36.0/swagger-ui.css') }}">
     <script defer src="{{ asset('vendor/swagger-ui/5.36.0/swagger-ui-bundle.js') }}"></script>
@@ -21,6 +21,6 @@
             @endauth
         </nav>
     </header>
-    <main id="swagger-ui" data-schema-url="{{ route('docs.openapi', absolute: false) }}" aria-label="Swagger de la API de ubicaciones"></main>
+    <main id="swagger-ui" data-schema-url="{{ route('docs.openapi', absolute: false) }}" aria-label="Swagger de la API de LoraTrack"></main>
 </body>
 </html>

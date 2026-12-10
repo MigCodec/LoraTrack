@@ -27,7 +27,7 @@ class PublicDocumentationTest extends TestCase
             ->assertSee(route('docs.diagram', 'production-deployment'), false);
     }
 
-    public function test_swagger_exposes_the_location_export_contract_without_position_data(): void
+    public function test_swagger_exposes_catalog_inventory_and_map_operations_without_customer_data(): void
     {
         $this->get(route('docs.api'))
             ->assertOk()
@@ -40,7 +40,21 @@ class PublicDocumentationTest extends TestCase
             ->assertJsonPath('info.version', trim(file_get_contents(base_path('docs/VERSION'))))
             ->assertJsonPath('components.securitySchemes.BrowserSession.name', config('session.cookie'));
 
-        $this->assertSame('exportPositions', $response->json('paths')['/api/v1/positions']['get']['operationId']);
+        $paths = $response->json('paths');
+        $this->assertSame('exportPositions', $paths['/api/v1/positions']['get']['operationId']);
+        $this->assertCount(8, $paths);
+        foreach ([
+            '/api/v1/catalog/skus' => 'listSkus',
+            '/api/v1/assets' => 'listAssets',
+            '/api/v1/devices' => 'listDevices',
+            '/api/v1/floor-plans' => 'listFloorPlans',
+            '/api/v1/floor-plans/{floorPlan}/map' => 'getFloorMap',
+            '/api/v1/assets/{asset}/track' => 'getAssetTrack',
+            '/api/v1/meraki-access-points' => 'listMerakiAccessPoints',
+        ] as $path => $operationId) {
+            $this->assertSame($operationId, $paths[$path]['get']['operationId']);
+            $this->assertSame([['BrowserSession' => []]], $paths[$path]['get']['security']);
+        }
         $this->assertSame(PositionExport::COLUMNS, array_keys($response->json('components.schemas.Position.properties')));
     }
 
