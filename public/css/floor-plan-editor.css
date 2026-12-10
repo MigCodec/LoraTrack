@@ -501,9 +501,9 @@ details.plan-anchor[data-popup-vertical="up"] > .anchor-inline-popup { top: auto
 .asset-technical-dialog {
     position: fixed;
     z-index: 1000;
-    inset: auto;
-    width: min(38rem, calc(100vw - 1.5rem));
-    max-height: calc(100vh - 1.5rem);
+    inset: .75rem .75rem auto auto;
+    width: min(21rem, calc(100vw - 1.5rem));
+    max-height: calc(100dvh - 1.5rem);
     margin: 0;
     overflow: hidden;
     border: 1px solid #cbd5e1;
@@ -511,8 +511,10 @@ details.plan-anchor[data-popup-vertical="up"] > .anchor-inline-popup { top: auto
     padding: 0;
     background: #fff;
     color: #0f172a;
-    box-shadow: 0 18px 45px rgb(15 23 42 / .28);
+    box-shadow: 0 12px 32px rgb(15 23 42 / .18);
 }
+.asset-technical-dialog[open] { display: flex; flex-direction: column; }
+.asset-technical-dialog.is-expanded { width: min(35rem, calc(100vw - 1.5rem)); }
 .asset-technical-dialog::backdrop { background: transparent; }
 .asset-technical-header {
     display: flex;
@@ -520,11 +522,13 @@ details.plan-anchor[data-popup-vertical="up"] > .anchor-inline-popup { top: auto
     justify-content: space-between;
     gap: 1rem;
     border-bottom: 1px solid #e2e8f0;
-    padding: 1rem 1.25rem;
+    padding: .75rem 1rem;
+    flex: 0 0 auto;
 }
 .asset-technical-header > div { min-width: 0; }
 .asset-technical-header h2 { margin-top: .15rem; color: #0f172a; font-size: 1.05rem; font-weight: 700; line-height: 1.3; }
 .asset-technical-header p { overflow: hidden; color: #64748b; font-size: .7rem; line-height: 1.4; text-overflow: ellipsis; white-space: nowrap; }
+.asset-technical-header p:empty { display: none; }
 .asset-technical-close {
     display: grid;
     width: 2rem;
@@ -538,13 +542,38 @@ details.plan-anchor[data-popup-vertical="up"] > .anchor-inline-popup { top: auto
 }
 .asset-technical-close:hover,
 .asset-technical-close:focus-visible { background: #f1f5f9; outline: 2px solid var(--color-brand-primary); outline-offset: 2px; }
-.asset-technical-body { max-height: calc(100vh - 7rem); overflow: auto; padding: 1rem 1.25rem 1.25rem; }
+.asset-technical-body { min-height: 0; overflow: auto; padding: .85rem 1rem 1rem; }
+.asset-technical-summary { display: grid; gap: .65rem; }
+.asset-technical-summary dt { color: #475569; font-size: .72rem; }
+.asset-technical-summary dd { margin-top: .1rem; font-size: .85rem; font-weight: 600; overflow-wrap: anywhere; }
+#asset-detail-position { color: #475569; font-size: .76rem; font-weight: 400; }
+.asset-technical-details { margin-top: .85rem; }
+.asset-technical-details > summary {
+    min-height: 2.25rem;
+    padding: .4rem .7rem;
+    cursor: pointer;
+    list-style: none;
+    font-size: .78rem;
+}
+.asset-technical-details > summary::-webkit-details-marker { display: none; }
+.asset-technical-details:not([open]) .asset-hide-diagnostics,
+.asset-technical-details[open] .asset-show-diagnostics { display: none; }
+.asset-technical-diagnostics { margin-top: .75rem; padding-top: .75rem; border-top: 1px solid #e2e8f0; }
 .asset-technical-metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .65rem; }
 .asset-technical-metrics > div { min-width: 0; border: 1px solid #e2e8f0; border-radius: .65rem; background: #f8fafc; padding: .65rem; }
 .asset-technical-metrics dt { color: #64748b; font-size: .65rem; font-weight: 700; letter-spacing: .035em; text-transform: uppercase; }
 .asset-technical-metrics dd { overflow-wrap: anywhere; margin-top: .2rem; color: #0f172a; font-size: .78rem; font-weight: 650; line-height: 1.35; }
-.asset-technical-body > h3 { color: #0f172a; }
-.asset-technical-body > h3 + p { line-height: 1.5; }
+.asset-technical-diagnostics > h3 { color: #0f172a; }
+.asset-technical-diagnostics > h3 + p { line-height: 1.5; }
+
+@media (prefers-reduced-motion: no-preference) {
+    .asset-technical-dialog[open] { animation: asset-details-enter 180ms cubic-bezier(.16, 1, .3, 1) both; }
+    .asset-technical-details[open] .asset-technical-diagnostics { animation: asset-details-enter 160ms ease-out both; }
+}
+@keyframes asset-details-enter {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+}
 
 .editor-properties-panel { position: sticky; top: 1rem; border-radius: .35rem; }
 .editor-properties-label { margin: -1.25rem -1.25rem 1rem; border-bottom: 1px solid #e2e8f0; padding: .7rem 1.25rem; color: #334155; font-size: .65rem; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; }
@@ -571,9 +600,8 @@ details.plan-anchor[data-popup-vertical="up"] > .anchor-inline-popup { top: auto
     .fixed-reference-position-actions .btn-secondary { width: 100%; }
     .anchor-context-popup { inset: auto .5rem .5rem !important; width: calc(100vw - 1rem); max-height: min(34rem, calc(100vh - 1rem)); border-radius: 1rem; }
     .anchor-inline-popup { position: fixed; inset: auto .5rem .5rem !important; width: calc(100vw - 1rem); max-height: min(34rem, calc(100vh - 1rem)); border-radius: 1rem; }
-    .asset-technical-dialog { inset: auto .5rem .5rem !important; width: calc(100vw - 1rem); max-height: min(34rem, calc(100vh - 1rem)); border-radius: 1rem; }
-    .asset-technical-header { padding: .85rem 1rem; }
-    .asset-technical-body { max-height: min(28rem, calc(100vh - 6rem)); padding: .85rem 1rem 1rem; }
+    .asset-technical-dialog,
+    .asset-technical-dialog.is-expanded { inset: auto .5rem .5rem !important; width: calc(100vw - 1rem); max-height: min(34rem, calc(100dvh - 1rem)); }
     .asset-technical-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 .plan-sheet-context-menu[hidden] {

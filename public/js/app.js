@@ -676,9 +676,11 @@ if (realtimeMap) {
     const anchorCount = document.querySelector('#map-anchor-count');
     const mapHealth = document.querySelector('#map-health');
     const technicalDialog = document.querySelector('#asset-technical-dialog');
+    const diagnostics = document.querySelector('#asset-technical-details');
     const evidenceBody = document.querySelector('#asset-detail-evidence');
     const circleColors = ['#2563eb', '#dc2626', '#7c3aed', '#d97706', '#059669', '#0891b2'];
     let selectedAssetId = null;
+    let selectedPosition = null;
     let loading = false;
     const spatialMarkerIcon = (type) => {
         const symbols = {
@@ -716,22 +718,22 @@ if (realtimeMap) {
         const gap = 12;
         const viewportPadding = 12;
         const triggerRect = trigger.getBoundingClientRect();
-        const dialogRect = technicalDialog.getBoundingClientRect();
+        const {offsetWidth: width, offsetHeight: height} = technicalDialog;
         let left = triggerRect.right + gap;
-        if (left + dialogRect.width > window.innerWidth - viewportPadding) left = triggerRect.left - dialogRect.width - gap;
-        left = Math.max(viewportPadding, Math.min(left, window.innerWidth - dialogRect.width - viewportPadding));
-        const top = Math.max(viewportPadding, Math.min(triggerRect.top - gap, window.innerHeight - dialogRect.height - viewportPadding));
+        if (left + width > window.innerWidth - viewportPadding) left = triggerRect.left - width - gap;
+        left = Math.max(viewportPadding, Math.min(left, window.innerWidth - width - viewportPadding));
+        const top = Math.max(viewportPadding, Math.min(triggerRect.top - gap, window.innerHeight - height - viewportPadding));
         technicalDialog.style.left = `${left}px`;
         technicalDialog.style.top = `${top}px`;
     };
-    const clearAssetDetails = () => {
+    const findAssetMarker = (id) => markers.querySelector(`[data-asset-id="${CSS.escape(id)}"]`);
+    const clearEvidenceOverlay = () => {
         markers.querySelectorAll('.asset-detection-circle').forEach((node) => node.remove());
-        markers.querySelectorAll('.asset-marker.is-selected').forEach((node) => node.classList.remove('is-selected'));
     };
-    const showAssetDetails = (position, trigger = null, openDialog = true) => {
-        clearAssetDetails();
-        selectedAssetId = position.asset_id;
-        markers.querySelector(`[data-asset-id="${CSS.escape(position.asset_id)}"]`)?.classList.add('is-selected');
+    const renderDiagnostics = (position) => {
+        clearEvidenceOverlay();
+        technicalDialog.classList.toggle('is-expanded', diagnostics.open);
+        if (!diagnostics.open || !position) return;
 
         position.evidence.forEach((anchor, index) => {
             const color = circleColors[index % circleColors.length];
@@ -746,15 +748,10 @@ if (realtimeMap) {
             const number = document.createElement('span'); number.textContent = String(index + 1); circle.appendChild(number); markers.appendChild(circle);
         });
 
-        setDetail('#asset-technical-title', position.name);
-        setDetail('#asset-technical-subtitle', [position.product, position.sku].filter(Boolean).join(' · ') || 'Sin producto asociado');
-        setDetail('#asset-detail-position', `X ${position.x_meters.toFixed(2)} m · Y ${position.y_meters.toFixed(2)} m`);
         setDetail('#asset-detail-raw-position', position.raw_x_meters === null ? '—' : `X ${position.raw_x_meters.toFixed(2)} m · Y ${position.raw_y_meters.toFixed(2)} m`);
-        setDetail('#asset-detail-zone', position.zone || 'Sin zona');
         setDetail('#asset-detail-confidence', `${Math.round(position.confidence * 100)}%`);
         setDetail('#asset-detail-error', `±${position.accuracy_meters.toFixed(2)} m`);
         setDetail('#asset-detail-algorithm', `${position.algorithm} v${position.algorithm_version}`);
-        setDetail('#asset-detail-last-seen', formatDate(position.last_seen_at));
         setDetail('#asset-detail-calculated', formatDate(position.calculated_at));
         setDetail('#asset-detail-observed', formatDate(position.observed_at));
         setDetail('#asset-detail-received', formatDate(position.received_at));
@@ -771,12 +768,54 @@ if (realtimeMap) {
             const calibration = document.createElement('td'); calibration.textContent = anchor.reference_rssi === null ? '—' : `${anchor.reference_rssi} dBm @ 1 m · n=${Number(anchor.path_loss_exponent).toFixed(2)}`;
             row.append(name, rssi, distance, residual, calibration); return row;
         }));
-        if (openDialog && technicalDialog && !technicalDialog.open) technicalDialog.show();
-        if (technicalDialog?.open) positionAssetDialog(trigger || markers.querySelector(`[data-asset-id="${CSS.escape(position.asset_id)}"]`));
+        applyMapLayers();
     };
-    technicalDialog?.addEventListener('close', () => { selectedAssetId = null; clearAssetDetails(); });
+    const showAssetDetails = (position, trigger, openDialog = true) => {
+        if (!technicalDialog.open || selectedAssetId !== position.asset_id) {
+            diagnostics.open = false;
+        }
+        selectedPosition = position;
+        selectedAssetId = position.asset_id;
+        markers.querySelectorAll('.asset-marker.is-selected').forEach((node) => node.classList.remove('is-selected'));
+        (trigger || findAssetMarker(selectedAssetId))?.classList.add('is-selected');
+
+        setDetail('#asset-technical-title', position.name);
+        setDetail('#asset-technical-subtitle', [position.product, position.sku].filter(Boolean).join(' · '));
+        setDetail('#asset-detail-zone', position.zone || 'Sin zona identificada');
+        setDetail('#asset-detail-position', `X ${position.x_meters.toFixed(2)} m · Y ${position.y_meters.toFixed(2)} m`);
+        setDetail('#asset-detail-last-seen', formatDate(position.last_seen_at));
+        // Size the panel before measuring its placement, including on polling refreshes.
+        renderDiagnostics(position);
+        if (openDialog && !technicalDialog.open) technicalDialog.show();
+        if (technicalDialog.open) positionAssetDialog(trigger || findAssetMarker(selectedAssetId));
+    };
+    diagnostics?.addEventListener('toggle', () => {
+        if (!technicalDialog.open || !selectedPosition) return;
+        renderDiagnostics(selectedPosition);
+        positionAssetDialog(findAssetMarker(selectedAssetId));
+    });
+    technicalDialog?.addEventListener('keydown', (event) => {
+        if (event.key !== 'Escape') return;
+        event.preventDefault();
+        const marker = selectedAssetId && findAssetMarker(selectedAssetId);
+        technicalDialog.close();
+        marker?.focus({preventScroll: true});
+    });
+    technicalDialog?.addEventListener('close', () => {
+        // A refresh can replace the original button while the dialog is open.
+        if (selectedAssetId && document.activeElement === document.body) {
+            findAssetMarker(selectedAssetId)?.focus({preventScroll: true});
+        }
+        selectedAssetId = null;
+        selectedPosition = null;
+        clearEvidenceOverlay();
+        markers.querySelectorAll('.asset-marker.is-selected').forEach((node) => node.classList.remove('is-selected'));
+    });
     document.addEventListener('pointerdown', (event) => {
         if (technicalDialog?.open && !technicalDialog.contains(event.target) && !event.target.closest('.asset-marker')) technicalDialog.close();
+    });
+    window.addEventListener('resize', () => {
+        if (technicalDialog?.open && selectedAssetId) positionAssetDialog(findAssetMarker(selectedAssetId));
     });
     const refresh = async () => {
         if (loading) return;
@@ -794,6 +833,7 @@ if (realtimeMap) {
                 const node=document.createElement('span'); node.className=`map-anchor ${anchor.type}`; node.style.left=`${anchor.x*100}%`; node.style.top=`${anchor.y*100}%`; node.title=`${anchor.name} · ${anchor.identifier}`; node.setAttribute('aria-label', anchor.name); const marker=document.createElement('i'); marker.setAttribute('aria-hidden', 'true'); node.appendChild(marker); markers.appendChild(node);
             });
             const draw = (positions, filtering) => {
+                const focusedAssetId = document.activeElement?.dataset.assetId;
                 markers.querySelectorAll('.asset-marker,.asset-uncertainty,.asset-detection-circle,.ble-detection-marker').forEach((node) => node.remove());
                 positions.forEach((position) => {
                     const uncertaintyDiameter = Math.max(1.5, Math.min(200, position.relative_error * 200));
@@ -815,10 +855,11 @@ if (realtimeMap) {
                     marker.appendChild(label);
                     markers.appendChild(marker);
                 });
-                const selectedPosition = positions.find((position) => position.asset_id === selectedAssetId);
-                if (selectedPosition && technicalDialog?.open) showAssetDetails(selectedPosition, markers.querySelector(`[data-asset-id="${CSS.escape(selectedPosition.asset_id)}"]`), false);
-                if (!selectedPosition && technicalDialog?.open) technicalDialog.close();
+                const updatedSelection = positions.find((position) => position.asset_id === selectedAssetId);
+                if (updatedSelection && technicalDialog?.open) showAssetDetails(updatedSelection, findAssetMarker(selectedAssetId), false);
+                if (!updatedSelection && technicalDialog?.open) technicalDialog.close();
                 applyMapLayers();
+                if (focusedAssetId) findAssetMarker(focusedAssetId)?.focus({preventScroll: true});
             };
             if (window.LoraTrack.operationalMapSearch) {
                 window.LoraTrack.operationalMapSearch.update(data.positions, draw);
