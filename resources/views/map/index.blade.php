@@ -9,6 +9,7 @@
 
 @push('styles')
     <link rel="stylesheet" href="{{ asset('css/floor-plan-editor.css') }}?v={{ filemtime(public_path('css/floor-plan-editor.css')) }}">
+    <link rel="stylesheet" href="{{ asset('css/operational-map-search.css') }}?v={{ filemtime(public_path('css/operational-map-search.css')) }}">
 @endpush
 @push('scripts')
     <script defer src="{{ asset('js/floor-plan-navigation.js') }}?v={{ filemtime(public_path('js/floor-plan-navigation.js')) }}"></script>
@@ -57,6 +58,17 @@
                         <div><x-nav-icon name="assets"/><span>Activos<strong id="map-asset-count">—</strong></span></div>
                     </div>
                 </div>
+
+                @if($plan->isThreeDimensional() || $plan->drawablePath())
+                    <div class="operational-map-search" role="search" aria-label="Buscar en {{ $plan->name }}" data-operational-map-search>
+                        <label class="field-label" for="operational-map-query">Buscar producto en esta hoja</label>
+                        <div class="operational-map-search-fields">
+                            <input class="field-input" type="search" id="operational-map-query" placeholder="Nombre, SKU o activo" autocomplete="off" aria-describedby="operational-map-search-status">
+                            <button class="btn-secondary" type="button" data-map-search-clear disabled>Limpiar</button>
+                        </div>
+                        <p id="operational-map-search-status" class="text-xs text-slate-500" role="status">Cargando activos de esta hoja…</p>
+                    </div>
+                @endif
 
                 @if($plan->isThreeDimensional())
                     <div class="plan-editor-layout">

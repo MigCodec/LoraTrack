@@ -259,7 +259,7 @@ if (container) {
                     const response = await fetch(container.dataset.endpoint, {headers: {Accept: 'application/json'}});
                     if (!response.ok) throw new Error(`HTTP ${response.status}`);
                     const data = await response.json();
-                    replaceMarkers([
+                    const draw = (positions, filtering) => replaceMarkers([
                         ...(data.anchors || []).map((anchor) => ({
                             kind: anchor.type === 'scanner' ? 'scanner' : 'anchor',
                             type: anchor.type,
@@ -269,14 +269,14 @@ if (container) {
                             y: anchor.y_meters,
                             z: anchor.z_meters,
                         })),
-                        ...(data.detections || []).map((detection) => ({
+                        ...(filtering ? [] : data.detections || []).map((detection) => ({
                             kind: 'detection',
                             name: detection.name,
                             x: detection.x_meters,
                             y: detection.y_meters,
                             z: 0.65,
                         })),
-                        ...(data.positions || []).map((position) => ({
+                        ...positions.map((position) => ({
                             kind: 'asset',
                             name: position.name,
                             x: position.x_meters,
@@ -284,9 +284,13 @@ if (container) {
                             z: position.z_meters,
                         })),
                     ]);
+                    const search = window.LoraTrack?.operationalMapSearch;
+                    if (search) search.update(data.positions || [], draw);
+                    else draw(data.positions || [], false);
                     const updated = document.querySelector('#map-updated');
                     if (updated) updated.textContent = `Actualizado ${new Date(data.generated_at).toLocaleTimeString()}`;
                 } catch (error) {
+                    window.LoraTrack?.operationalMapSearch?.unavailable();
                     const updated = document.querySelector('#map-updated');
                     if (updated) updated.textContent = 'No fue posible actualizar las posiciones';
                 } finally {
@@ -299,6 +303,7 @@ if (container) {
         if (!event.total) return;
         status.textContent = `Cargando modelo 3D… ${Math.round(event.loaded / event.total * 100)}%`;
     }, () => {
+        window.LoraTrack?.operationalMapSearch?.unavailable();
         status.textContent = 'No fue posible cargar el modelo 3D. Verifica que el GLB o glTF sea válido y autocontenido.';
         status.classList.add('is-error');
     });

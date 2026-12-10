@@ -1,0 +1,27 @@
+.operational-map-search {
+    display: grid;
+    gap: .35rem;
+    padding: .65rem .8rem;
+    border-bottom: 1px solid #dbe2ea;
+    background: #f8fafc;
+}
+
+.operational-map-search-fields {
+    display: flex;
+    align-items: stretch;
+    gap: .5rem;
+    max-width: 32rem;
+}
+
+.operational-map-search-fields .field-input {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+}
+
+.operational-map-search-fields input::-webkit-search-cancel-button { display: none; }
+
+.operational-map-search-fields button:disabled {
+    opacity: .55;
+    cursor: default;
+}

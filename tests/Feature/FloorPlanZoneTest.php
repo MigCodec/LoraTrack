@@ -108,6 +108,7 @@ class FloorPlanZoneTest extends TestCase
             ->assertOk()
             ->assertSee('aria-label="Mapa operativo 3D de Gemelo digital"', false)
             ->assertSee('data-endpoint="'.route('map.data', $plan).'"', false)
+            ->assertSee('Buscar producto en esta hoja')
             ->assertDontSee('El plano necesita una vista previa raster.');
     }
 

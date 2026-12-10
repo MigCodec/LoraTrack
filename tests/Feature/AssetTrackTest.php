@@ -9,6 +9,8 @@ use App\Models\Asset;
 use App\Models\FloorPlan;
 use App\Models\Location;
 use App\Models\PositionEstimate;
+use App\Models\Product;
+use App\Models\Sku;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -95,7 +97,9 @@ class AssetTrackTest extends TestCase
             'width_meters' => 20,
             'height_meters' => 10,
         ]);
-        $asset = Asset::query()->create(['asset_tag' => 'A-TRACK-3', 'name' => 'Transpaleta', 'mobility' => 'mobile']);
+        $product = Product::query()->create(['name' => 'Bomba hidráulica']);
+        $sku = Sku::query()->create(['product_id' => $product->id, 'code' => 'BOM-314', 'normalized_code' => 'BOM-314']);
+        $asset = Asset::query()->create(['sku_id' => $sku->id, 'asset_tag' => 'A-TRACK-3', 'name' => 'Transpaleta', 'mobility' => 'mobile']);
         $this->position($asset, $location, $plan, 6, 6, now()->subMinute());
 
         $this->actingAs($user)
@@ -104,8 +108,16 @@ class AssetTrackTest extends TestCase
             ->assertSee('Ver recorrido');
 
         $this->actingAs($user)
+            ->get(route('map.index', ['plan' => $plan]))
+            ->assertOk()
+            ->assertSee('Buscar producto en esta hoja')
+            ->assertSee('data-endpoint="'.route('map.data', $plan).'"', false);
+
+        $this->actingAs($user)
             ->getJson(route('map.data', $plan))
             ->assertOk()
+            ->assertJsonPath('positions.0.product', $product->name)
+            ->assertJsonPath('positions.0.sku', $sku->code)
             ->assertJsonPath('positions.0.track_url', route('assets.track', ['asset' => $asset, 'plan' => $plan]));
     }
 
