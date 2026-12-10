@@ -57,7 +57,7 @@
                 <select class="field-input font-mono js-observed-mac-select" name="device_identifier" data-placeholder="Buscar o escribir MAC">
                     <option value=""></option>
                 </select>
-                <span class="mt-1 block text-xs font-normal text-slate-400">Para beacon fijo usa la MAC del beacon. Para AP Meraki/scanner usa la MAC del AP o scanner.</span>
+                <span class="mt-1 block text-xs font-normal text-slate-400">Busca por MAC. Si el scanner ya está registrado, selecciona la sugerencia para instalarlo.</span>
             </label>
             <label class="field-label">Nombre si es nuevo<input class="field-input" name="device_name" placeholder="Beacon acceso norte o AP bodega norte"></label>
         </div>

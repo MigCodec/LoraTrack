@@ -28,6 +28,8 @@ use Throwable;
 
 class DeviceController extends Controller
 {
+    private const MOKO_SCANNER_EUI_PATTERN = 'EBE6DCFFFF%';
+
     public function index(Request $request): View
     {
         $validated = $request->validate([
@@ -184,20 +186,28 @@ class DeviceController extends Controller
             'type' => ['nullable', 'in:beacon,scanner'],
         ]);
 
-        $term = trim((string) ($validated['q'] ?? ''));
+        return response()->json(['results' => $this->installationDeviceMatches(
+            $floorPlan,
+            trim((string) ($validated['q'] ?? '')),
+            $validated['type'] ?? null,
+        )]);
+    }
+
+    private function installationDeviceMatches(FloorPlan $floorPlan, string $term, ?string $type, bool $useIdentifier = false): Collection
+    {
         if (mb_strlen($term) < 2) {
-            return response()->json(['results' => []]);
+            return collect();
         }
 
         $like = '%'.addcslashes($term, '\%_').'%';
         $normalized = mb_strtoupper(preg_replace('/[^A-Za-z0-9]/', '', $term) ?? '');
         $normalizedLike = '%'.addcslashes($normalized, '\%_').'%';
 
-        $devices = Device::query()
+        return Device::query()
             ->select(['id', 'name', 'identifier', 'model', 'type'])
             ->where('status', 'active')
             ->whereIn('type', ['beacon', 'scanner'])
-            ->when($validated['type'] ?? null, fn ($query, string $type) => $query->where('type', $type))
+            ->when($type, fn ($query, string $type) => $query->where('type', $type))
             ->whereDoesntHave('installations', fn ($query) => $query
                 ->where('floor_plan_id', $floorPlan->id)
                 ->whereNull('ended_at'))
@@ -208,28 +218,40 @@ class DeviceController extends Controller
 
                 if ($normalized !== '') {
                     $query->orWhereRaw("UPPER(REPLACE(REPLACE(REPLACE(identifier, ':', ''), '-', ''), ' ', '')) LIKE ?", [$normalizedLike]);
+                    $query->orWhere(fn ($scannerQuery) => $scannerQuery->where('type', 'scanner')
+                        ->whereRaw('LENGTH(identifier) = 16 AND UPPER(identifier) LIKE ?', [self::MOKO_SCANNER_EUI_PATTERN])
+                        ->whereRaw("REPLACE(UPPER(identifier), 'EBE6DCFFFF', 'EBE6DC') LIKE ?", [$normalizedLike]));
                 }
             })
             ->orderBy('name')
             ->limit(25)
             ->get()
             ->map(fn (Device $device): array => [
-                'id' => $device->id,
+                'id' => $useIdentifier ? $device->identifier : $device->id,
                 'text' => collect([
                     $device->name,
                     $device->type === 'scanner' ? 'Scanner/AP' : 'Beacon BLE',
                     $device->identifier,
+                    $this->mokoScannerMac($device),
                     $device->model,
                 ])->filter()->join(' - '),
             ]);
+    }
 
-        return response()->json(['results' => $devices]);
+    private function mokoScannerMac(Device $device): ?string
+    {
+        if ($device->type !== 'scanner' || ! preg_match('/^EBE6DCFFFF([0-9A-F]{6})$/i', $device->identifier, $matches)) {
+            return null;
+        }
+
+        return implode(':', str_split('EBE6DC'.strtoupper($matches[1]), 2));
     }
 
     public function observedMacOptions(Request $request, FloorPlan $floorPlan, BleObservationExtractor $extractor): JsonResponse
     {
         $validated = $request->validate([
             'q' => ['nullable', 'string', 'max:80'],
+            'type' => ['nullable', 'in:beacon,scanner'],
         ]);
 
         $term = trim((string) ($validated['q'] ?? ''));
@@ -249,7 +271,10 @@ class DeviceController extends Controller
             ->get()
             ->map(fn (DeviceInstallation $installation): string => BleObservationExtractor::normalizeMac($installation->device->identifier));
 
-        $results = $this->signalObservationMacOptions($normalized, $excluded);
+        $scanners = ($validated['type'] ?? null) === 'scanner'
+            ? $this->installationDeviceMatches($floorPlan, $term, 'scanner', useIdentifier: true)
+            : collect();
+        $results = $scanners->merge($this->signalObservationMacOptions($normalized, $excluded))->unique('id')->values();
         if ($results->count() < 25) {
             $results = $results
                 ->merge($this->telemetryPayloadMacOptions($extractor, $normalized, $excluded, 25 - $results->count()))
@@ -322,12 +347,22 @@ class DeviceController extends Controller
                 if (! empty($validated['device_identifier'])) {
                     $deviceType = $referenceType ?? 'beacon';
                     $identifier = BleObservationExtractor::normalizeMac($validated['device_identifier']);
-                    if (strlen($identifier) !== 12) {
-                        throw ValidationException::withMessages(['device_identifier' => 'La MAC del dispositivo debe contener exactamente 12 digitos hexadecimales.']);
-                    }
                     $existingDevice = Device::query()->get()->first(
                         fn (Device $candidate): bool => BleObservationExtractor::normalizeMac($candidate->identifier) === $identifier,
                     );
+                    if ($existingDevice) {
+                        $existingDevice = Device::query()->whereKey($existingDevice->id)->lockForUpdate()->first();
+                    }
+                    if (! $existingDevice && $deviceType === 'scanner' && preg_match('/^EBE6DC([0-9A-F]{6})$/', $identifier, $matches)) {
+                        $existingDevice = Device::query()
+                            ->where('type', 'scanner')
+                            ->whereRaw('UPPER(identifier) = ?', ['EBE6DCFFFF'.$matches[1]])
+                            ->lockForUpdate()
+                            ->first();
+                    }
+                    if (strlen($identifier) !== 12 && ! ($deviceType === 'scanner' && $existingDevice && strlen($identifier) === 16)) {
+                        throw ValidationException::withMessages(['device_identifier' => 'Ingresa una MAC de 12 digitos hexadecimales o selecciona un scanner existente.']);
+                    }
                     if ($existingDevice && $existingDevice->type !== $deviceType) {
                         throw ValidationException::withMessages([
                             'device_identifier' => sprintf(
@@ -335,6 +370,9 @@ class DeviceController extends Controller
                                 $existingDevice->type === 'scanner' ? 'AP Meraki / scanner fijo' : 'Beacon BLE fijo',
                             ),
                         ]);
+                    }
+                    if ($existingDevice && $existingDevice->status !== 'active' && $deviceType === 'scanner') {
+                        throw ValidationException::withMessages(['device_identifier' => 'El scanner debe estar activo para instalarlo.']);
                     }
                     $device = $existingDevice ?? Device::query()->create([
                         'identifier' => $identifier,

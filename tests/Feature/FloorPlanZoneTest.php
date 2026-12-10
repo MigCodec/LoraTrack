@@ -451,6 +451,68 @@ class FloorPlanZoneTest extends TestCase
         $this->assertSame(2, DeviceInstallation::query()->where('device_id', $beacon->id)->whereNull('ended_at')->count());
     }
 
+    public function test_moko_scanner_can_be_found_by_mac_and_installed_using_its_existing_device(): void
+    {
+        $admin = User::factory()->create(['role' => UserRole::Admin]);
+        $location = Location::query()->create(['name' => 'Piso MOKO', 'type' => 'floor']);
+        $plan = FloorPlan::query()->create([
+            'location_id' => $location->id,
+            'name' => 'Plano MOKO',
+            'file_path' => 'floor-plans/moko.png',
+            'original_name' => 'moko.png',
+            'mime_type' => 'image/png',
+            'width_meters' => 30,
+            'height_meters' => 20,
+        ]);
+        $scanner = Device::query()->create([
+            'identifier' => 'EBE6DCFFFF63A5F3',
+            'name' => 'lco-lw3-1',
+            'type' => 'scanner',
+            'status' => 'active',
+        ]);
+
+        $this->actingAs($admin)->getJson(route('floor-plans.installation-device-options', [
+            'floorPlan' => $plan,
+            'q' => 'EB:E6:DC:63',
+            'type' => 'scanner',
+        ]))->assertOk()->assertJsonPath('results.0.id', $scanner->id);
+
+        $this->actingAs($admin)->getJson(route('floor-plans.observed-mac-options', [
+            'floorPlan' => $plan,
+            'q' => 'ebe6dc63a5f3',
+            'type' => 'scanner',
+        ]))->assertOk()
+            ->assertJsonPath('results.0.id', $scanner->identifier)
+            ->assertJsonPath('results.0.text', 'lco-lw3-1 - Scanner/AP - EBE6DCFFFF63A5F3 - EB:E6:DC:63:A5:F3');
+
+        $this->actingAs($admin)->post(route('installations.store', $plan), [
+            'reference_type' => 'scanner',
+            'device_identifier' => $scanner->identifier,
+            'x_normalized' => 0.25,
+            'y_normalized' => 0.5,
+            'reference_rssi' => -59,
+            'path_loss_exponent' => 2,
+        ])->assertRedirect(route('floor-plans.index', ['plan' => $plan]))->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('device_installations', ['floor_plan_id' => $plan->id, 'device_id' => $scanner->id]);
+        $this->assertDatabaseMissing('devices', ['identifier' => 'EBE6DC63A5F3']);
+
+        $this->actingAs($admin)->post(route('installations.store', $plan), [
+            'reference_type' => 'scanner',
+            'device_identifier' => 'EB:E6:DC:63:A5:F3',
+            'x_normalized' => 0.25,
+            'y_normalized' => 0.5,
+            'reference_rssi' => -59,
+            'path_loss_exponent' => 2,
+        ])->assertSessionHasErrors('device_identifier');
+
+        $this->actingAs($admin)->getJson(route('floor-plans.observed-mac-options', [
+            'floorPlan' => $plan,
+            'q' => 'ebe6dc63a5f3',
+            'type' => 'scanner',
+        ]))->assertOk()->assertJsonPath('results', []);
+    }
+
     public function test_scanners_and_meraki_aps_can_be_selected_or_created_when_placing_anchor(): void
     {
         $admin = User::factory()->create(['role' => UserRole::Admin]);

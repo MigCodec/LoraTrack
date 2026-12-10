@@ -55,40 +55,50 @@
                 });
 
                 $('.js-reference-type').on('change', function () {
-                    $('.js-installation-device-select').val(null).trigger('change');
+                    $(this).closest('form').find('.js-installation-device-select, .js-observed-mac-select').val(null).trigger('change');
                     var label = $('.js-reference-type:checked').val() === 'scanner'
                         ? 'AP Meraki / scanner fijo: detecta tags BLE pegados a assets.'
                         : 'Beacon BLE fijo: lo detecta un tracker SenseCAP T1000B movil.';
                     $('[data-reference-guidance]').text(label);
                 }).trigger('change');
 
-                $('.js-observed-mac-select').select2({
-                    ajax: {
-                        url: @json(route('floor-plans.observed-mac-options', $selectedPlan)),
-                        dataType: 'json',
-                        delay: 250,
-                        data: function (params) {
-                            return {q: params.term || ''};
+                $('.js-observed-mac-select').each(function () {
+                    var $field = $(this);
+                    $field.select2({
+                        ajax: {
+                            url: @json(route('floor-plans.observed-mac-options', $selectedPlan)),
+                            dataType: 'json',
+                            delay: 250,
+                            data: function (params) {
+                                return {
+                                    q: params.term || '',
+                                    type: $field.closest('form').find('.js-reference-type:checked').val() || ''
+                                };
+                            },
+                            processResults: function (data) {
+                                return {results: data.results || []};
+                            },
+                            cache: true
                         },
-                        processResults: function (data) {
-                            return {results: data.results || []};
+                        tags: true,
+                        allowClear: true,
+                        minimumInputLength: 2,
+                        placeholder: function () {
+                            return $(this).data('placeholder') || 'Buscar o escribir MAC';
                         },
-                        cache: true
-                    },
-                    tags: true,
-                    allowClear: true,
-                    minimumInputLength: 2,
-                    placeholder: function () {
-                        return $(this).data('placeholder') || 'Buscar o escribir MAC';
-                    },
-                    width: '100%',
-                    language: language,
-                    createTag: function (params) {
-                        var term = $.trim(params.term || '');
-                        if (term.length < 2) return null;
+                        width: '100%',
+                        language: language,
+                        createTag: function (params) {
+                            var term = $.trim(params.term || '');
+                            if (term.length < 2) return null;
 
-                        return {id: term, text: term};
-                    }
+                            return {id: term, text: term};
+                        }
+                    });
+                });
+
+                $('.js-installation-device-select, #anchor-form .js-observed-mac-select').on('select2:select', function () {
+                    $(this).closest('form').find('.js-installation-device-select, .js-observed-mac-select').not(this).val(null).trigger('change');
                 });
             });
         </script>
