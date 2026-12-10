@@ -342,7 +342,6 @@ if (editor && !editor.dataset.editorInitialized) {
     const canvas = editor.querySelector('#zone-canvas');
     const context = canvas.getContext('2d');
     const zoneData = JSON.parse(document.querySelector('#zone-data')?.textContent || '[]');
-    const installationData = JSON.parse(document.querySelector('#installation-data')?.textContent || '[]');
     const form = document.querySelector('#zone-form');
     const status = document.querySelector('#zone-selection-status');
     const submit = document.querySelector('#zone-submit');
@@ -431,10 +430,10 @@ if (editor && !editor.dataset.editorInitialized) {
         zoneData.forEach((zone) => drawRectangle(zone, zone.color, zone.name));
         const brand = getComputedStyle(document.body);
         if (draft) drawRectangle(draft, (zoneEditForm || form)?.elements.color?.value || brand.getPropertyValue('--color-brand-accent').trim() || '#14B8A6', zoneEditForm?.elements.name?.value || 'Nueva zona');
-        [...installationData, ...(draftAnchor ? [{...draftAnchor, name: 'Nuevo punto', type: selectedReferenceType()}] : [])].forEach((installation) => {
-            const x = installation.x * width;
-            const y = installation.y * height;
-            const scanner = installation.type === 'scanner';
+        if (draftAnchor) {
+            const x = draftAnchor.x * width;
+            const y = draftAnchor.y * height;
+            const scanner = selectedReferenceType() === 'scanner';
             context.beginPath();
             if (scanner) {
                 context.arc(x, y, 6, 0, Math.PI * 2);
@@ -445,12 +444,12 @@ if (editor && !editor.dataset.editorInitialized) {
                 context.lineTo(x - 7, y);
                 context.closePath();
             }
-            context.fillStyle = installation === draftAnchor ? '#dc2626' : scanner ? '#7c3aed' : brand.getPropertyValue('--color-brand-primary').trim() || '#2563EB';
+            context.fillStyle = scanner ? '#7c3aed' : brand.getPropertyValue('--color-brand-primary').trim() || '#2563EB';
             context.fill();
             context.strokeStyle = '#ffffff';
             context.lineWidth = 2;
             context.stroke();
-        });
+        }
     };
 
     canvas.addEventListener('pointerdown', (event) => {
@@ -463,8 +462,6 @@ if (editor && !editor.dataset.editorInitialized) {
                 details.style.left = `${point.x * 100}%`;
                 details.style.top = `${point.y * 100}%`;
             }
-            const installation = installationData.find((item) => String(item.id) === relocationForm.dataset.installationId);
-            if (installation) Object.assign(installation, point);
             const selectedForm = relocationForm;
             relocationForm = null;
             setMode(null);

@@ -316,7 +316,7 @@
                                         <summary title="Editar {{ $installation->device->name }}" aria-label="Editar {{ $installation->device->name }}"><i aria-hidden="true"></i></summary>
                                         <div class="anchor-inline-popup" role="dialog" aria-label="Parámetros de {{ $installation->device->name }}">
                                             <div class="anchor-context-header"><div><p class="anchor-context-kicker">{{ $installedDeviceLabel }}</p><h2>{{ $installation->device->name }}</h2><p>{{ $installedDeviceTypeLabel }} - {{ $installation->device->identifier }}</p></div></div>
-                                            <form method="POST" action="{{ route('installations.update', $installation) }}" class="anchor-context-body" data-anchor-edit-form data-installation-id="{{ $installation->id }}">
+                                            <form method="POST" action="{{ route('installations.update', $installation) }}" class="anchor-context-body" data-anchor-edit-form>
                                                 @csrf @method('PUT')
                                                 <label class="field-label">Nombre<input class="field-input" name="name" value="{{ $installation->device->name }}" maxlength="255" required></label>
                                                 <div class="grid grid-cols-2 gap-3"><label class="field-label">Posición X (m)<input class="field-input" type="number" name="x_meters" value="{{ $installation->x }}" min="0" max="{{ $selectedPlan->width_meters }}" step="0.001" required></label><label class="field-label">Posición Y (m)<input class="field-input" type="number" name="y_meters" value="{{ $installation->y }}" min="0" max="{{ $selectedPlan->height_meters }}" step="0.001" required></label></div>
@@ -356,7 +356,6 @@
                     </div>
                     </div>
                     <script id="zone-data" type="application/json">{!! Illuminate\Support\Js::encode($selectedPlan->zones->map(fn($zone) => ['id' => $zone->id, 'name' => $zone->name, 'color' => $zone->color, 'x_min' => (float) $zone->x_min, 'y_min' => (float) $zone->y_min, 'x_max' => (float) $zone->x_max, 'y_max' => (float) $zone->y_max])->values()) !!}</script>
-                    <script id="installation-data" type="application/json">{!! Illuminate\Support\Js::encode($installations->map(fn($installation) => ['id' => $installation->id, 'name' => $installation->device->name, 'type' => $installation->device->type, 'x' => (float) $installation->x / (float) $selectedPlan->width_meters, 'y' => (float) $installation->y / (float) $selectedPlan->height_meters])->values()) !!}</script>
                         </div>
                     </div>
                     @if($selectedPlan->isThreeDimensional())
