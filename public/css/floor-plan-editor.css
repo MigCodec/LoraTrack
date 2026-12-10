@@ -130,8 +130,8 @@
 .operational-layer-toggle input:checked + span { border-color: var(--color-brand-primary); background: color-mix(in srgb, var(--color-brand-primary) 10%, #fff); color: var(--color-brand-primary); }
 .operational-layer-toggle input:focus-visible + span { outline: 2px solid var(--color-brand-primary); outline-offset: 2px; }
 .operational-map-legend > span:not(.ribbon-label) { display: flex; align-items: center; gap: .3rem; color: #475569; font-size: .65rem; white-space: nowrap; }
-.operational-map-legend i { width: .55rem; height: .55rem; border-radius: 999px; background: var(--color-brand-accent); }
-.operational-map-legend i.is-stale { background: #94a3b8; }
+.operational-map-legend i { width: .55rem; height: .55rem; border-radius: 999px; background: var(--color-brand-accent-ink, #127874); }
+.operational-map-legend i.is-stale { background: #475569; }
 .operational-map-legend i.is-outside { background: #dc2626; }
 .operational-map-overview .plan-editor-ready.has-error i { background: #dc2626; box-shadow: 0 0 0 3px #fee2e2; }
 .operational-map-stage { overflow: hidden; }
@@ -348,8 +348,10 @@
 
 .spatial-marker-icon { display: block; width: 28px; height: 34px; overflow: visible; filter: drop-shadow(0 2px 3px rgb(15 23 42 / .38)); }
 .spatial-marker-pin { fill: var(--color-brand-primary); stroke: #fff; stroke-width: 2; }
-.spatial-marker-icon.is-asset .spatial-marker-pin { fill: var(--color-brand-accent); }
+.spatial-marker-icon.is-asset .spatial-marker-pin { fill: var(--color-brand-accent-ink, #127874); }
 .spatial-marker-icon.is-scanner .spatial-marker-pin { fill: #7c3aed; }
+.asset-marker.stale { opacity: 1; }
+.asset-marker.stale .spatial-marker-pin { fill: #475569; }
 .asset-marker.out-of-bounds .spatial-marker-pin { fill: #dc2626; }
 .spatial-marker-symbol { fill: none; stroke: #fff; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .plan-anchor,
