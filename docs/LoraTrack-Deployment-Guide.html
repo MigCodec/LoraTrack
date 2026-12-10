@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="generator" content="tools/build_docs_pdf.py">
-  <meta name="doc-version" content="1.7">
+  <meta name="doc-version" content="1.8">
   <title>LoraTrack - Production Infrastructure and Operations Guide</title>
   <style>
 @page {
@@ -93,7 +93,7 @@ li { margin: 2pt 0; }
 <section class="cover">
 <h1>LoraTrack</h1>
 <h2>Production Infrastructure and Operations Guide</h2>
-<p><strong>Document version:</strong> 1.7</p>
+<p><strong>Document version:</strong> 1.8</p>
 <p><strong>Classification:</strong> Public product documentation</p>
 </section>
 
@@ -118,7 +118,7 @@ li { margin: 2pt 0; }
 </tr>
 <tr>
 <td>Document version</td>
-<td>1.7</td>
+<td>1.8</td>
 </tr>
 <tr>
 <td>Audience</td>
@@ -403,6 +403,7 @@ php artisan route:cache
 php artisan view:cache
 </code></pre>
 <p>Do not regenerate <code>APP_KEY</code> in an existing production environment because it invalidates encrypted data and sessions.</p>
+<p>After deployment, open <code>/docs/api</code> on the application host and use an account with map access to verify the location export. See <a href="https://v1.loratrack.cl/docs/api">Swagger UI for this deployment</a>. Unauthenticated requests to <code>/api/v1/positions</code> should return HTTP 401.</p>
 <h2 id="file-permissions">File Permissions</h2>
 <p>Laravel requires write access to:</p>
 <ul>

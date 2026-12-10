@@ -1,7 +1,7 @@
 <section class="cover">
 <h1>LoraTrack</h1>
 <h2>Production Infrastructure and Operations Guide</h2>
-<p><strong>Document version:</strong> 1.7</p>
+<p><strong>Document version:</strong> 1.8</p>
 <p><strong>Classification:</strong> Public product documentation</p>
 </section>
 
@@ -13,7 +13,7 @@
 | --- | --- |
 | Product | LoraTrack |
 | Document type | Production Infrastructure and Operations Guide |
-| Document version | 1.7 |
+| Document version | 1.8 |
 | Audience | Users, administrators, engineering, operations, and security teams |
 
 > This documentation describes product capabilities and procedures. References to practices or standards do not constitute certification, independent assurance, or formal customer acceptance.
@@ -194,6 +194,8 @@ php artisan view:cache
 ```
 
 Do not regenerate `APP_KEY` in an existing production environment because it invalidates encrypted data and sessions.
+
+After deployment, open `/docs/api` on the application host and use an account with map access to verify the location export. See [Swagger UI for this deployment](https://v1.loratrack.cl/docs/api). Unauthenticated requests to `/api/v1/positions` should return HTTP 401.
 
 ## File Permissions
 

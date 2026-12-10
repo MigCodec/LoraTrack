@@ -12,7 +12,7 @@ El proyecto parte de una instalación mínima de Laravel 12:
 
 - PHP 8.2 o superior y Laravel 12.
 - Blade como tecnología exclusiva de vistas del servidor.
-- CSS estático y JavaScript nativo servidos desde `public/`; no usar npm, Vite, Tailwind como build tool, Axios, React, Vue, Inertia ni otra SPA. Excepción acotada: Select2 con jQuery vendorizados en `public/vendor/` puede usarse para controles de búsqueda remota sobre catálogos grandes, siempre que no cargue listas completas en el HTML.
+- CSS estático y JavaScript nativo servidos desde `public/`; no usar npm, Vite, Tailwind como build tool, Axios, React, Vue, Inertia ni otra SPA. Excepción acotada: Select2 con jQuery vendorizados en `public/vendor/` puede usarse para controles de búsqueda remota sobre catálogos grandes, siempre que no cargue listas completas en el HTML. Swagger UI se admite para la documentación aislada de la API con una distribución oficial fijada y servida estáticamente desde `public/vendor/`.
 - MariaDB/MySQL como base de datos de aplicación.
 - PHPUnit 11 para pruebas.
 - Los módulos principales de catálogo, activos, dispositivos, planos, posicionamiento, alertas, conectores e identidad están implementados; inspeccionar su estado antes de modificarlos.

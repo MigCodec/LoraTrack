@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Response;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
@@ -79,6 +80,20 @@ class PublicDocumentationController extends Controller
             'X-Content-Type-Options' => 'nosniff',
             'Cache-Control' => 'public, max-age=3600',
         ]);
+    }
+
+    public function api(): View
+    {
+        return view('docs.api');
+    }
+
+    public function openApi(): JsonResponse
+    {
+        $spec = json_decode(file_get_contents($this->path('openapi/positions.v1.json')), true, flags: JSON_THROW_ON_ERROR);
+        $spec['info']['version'] = trim(file_get_contents($this->path('VERSION')));
+        $spec['components']['securitySchemes']['BrowserSession']['name'] = config('session.cookie');
+
+        return response()->json($spec);
     }
 
     public function diagram(string $diagram): BinaryFileResponse

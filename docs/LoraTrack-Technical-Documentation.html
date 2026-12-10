@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="generator" content="tools/build_docs_pdf.py">
-  <meta name="doc-version" content="1.7">
+  <meta name="doc-version" content="1.8">
   <title>LoraTrack - Customer Technical and User Guide</title>
   <style>
 @page {
@@ -93,7 +93,7 @@ li { margin: 2pt 0; }
 <section class="cover">
 <h1>LoraTrack</h1>
 <h2>Customer Technical and User Guide</h2>
-<p><strong>Document version:</strong> 1.7</p>
+<p><strong>Document version:</strong> 1.8</p>
 <p><strong>Classification:</strong> Public product documentation</p>
 </section>
 
@@ -118,7 +118,7 @@ li { margin: 2pt 0; }
 </tr>
 <tr>
 <td>Document version</td>
-<td>1.7</td>
+<td>1.8</td>
 </tr>
 <tr>
 <td>Audience</td>
@@ -471,7 +471,7 @@ li { margin: 2pt 0; }
 <li><strong>Locations:</strong> sites, buildings, floors, zones, floor plans, and known installations.</li>
 <li><strong>Connectors:</strong> telemetry and catalog integrations, subject to authorization.</li>
 <li><strong>Users and settings:</strong> memberships, roles, visual identity, and administration.</li>
-<li><strong>Support → Documentation:</strong> the technical and deployment guides, with system component and production deployment diagrams.</li>
+<li><strong>Support → Documentation:</strong> the technical and deployment guides, with system component and production deployment diagrams. Open <strong>Swagger UI</strong> there to download position history as CSV or consult the JSON contract.</li>
 </ul>
 <h2 id="products-and-assets">Products and Assets</h2>
 <p>A product is a catalog definition; an asset is an individual physical unit. A SKU must not be used as the unique identifier of an asset.</p>
@@ -706,7 +706,7 @@ POST /api/v1/ingest/meraki/{connector}
 <p><a id="docs-engineering-api-contracts-md"></a></p>
 <h1 id="internal-and-external-api-contracts">Internal and External API Contracts</h1>
 <h2 id="scope">Scope</h2>
-<p>This document summarizes relevant HTTP routes for integrations, operations, and visualization. It is not a formal OpenAPI specification, but it provides a review baseline for engineering teams.</p>
+<p>This document summarizes HTTP routes for integrations, operations, and visualization. The location export API has a formal OpenAPI specification.</p>
 <h2 id="conventions">Conventions</h2>
 <ul>
 <li>Web routes require an authenticated session unless stated otherwise.</li>
@@ -715,6 +715,33 @@ POST /api/v1/ingest/meraki/{connector}
 <li>Error responses follow Laravel behavior unless explicitly customized.</li>
 <li>Examples are sanitized.</li>
 </ul>
+<h2 id="location-export-api-v1">Location Export API v1</h2>
+<p>Open <strong>Support → Documentation → Open Swagger UI</strong>, or open <code>/docs/api</code> on the LoraTrack host. For this deployment, use <a href="https://v1.loratrack.cl/docs/api">Swagger UI</a>. The machine-readable contract is at <code>/docs/openapi.json</code>.</p>
+<p>Sign in to LoraTrack in the same browser and select the organization to export. Swagger sends the existing session cookie. The API requires map access and applies the same organization boundary to every format. For an HTTP client, send the authenticated LoraTrack session cookie along with the request.</p>
+<table>
+<thead>
+<tr>
+<th>Request</th>
+<th>Response</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>GET /api/v1/positions</code></td>
+<td>JSON with <code>data</code> and <code>next_page</code>.</td>
+</tr>
+<tr>
+<td><code>GET /api/v1/positions?format=csv</code></td>
+<td>CSV attachment with column headers.</td>
+</tr>
+<tr>
+<td><code>GET /api/v1/positions?scope=static_unit&amp;format=csv</code></td>
+<td>CSV of positions for individual beacons linked to static assets.</td>
+</tr>
+</tbody>
+</table>
+<p>Use <code>from</code> and <code>to</code> as inclusive UTC dates in <code>YYYY-MM-DD</code> format. They filter by calculation date. The default is the last seven UTC dates including today. A request may cover up to 31 days. Optional <code>asset_id</code> and <code>floor_plan_id</code> filters take ULIDs. For JSON, pass the returned <code>next_page</code> as <code>page</code> and use <code>per_page</code> to choose one to 500 rows. The API limits requests to 30 per minute.</p>
+<p>The response includes floor-plan X, Y and Z in meters, pre-filter X/Y when recorded, latitude and longitude in decimal degrees when stored, confidence, estimated error in meters, the calculation method and UTC timestamps. Floor-plan coordinates are relative to the identified floor. LoraTrack does not derive GPS coordinates from an indoor point. Missing measurements are JSON nulls or empty CSV cells. CSV text that spreadsheet software could interpret as a formula is prefixed with an apostrophe. Latitude and longitude are separate numeric columns.</p>
 <h2 id="tti-ingestion">TTI Ingestion</h2>
 <pre><code class="language-text">POST /api/v1/ingest/tti/{connector}
 </code></pre>

@@ -1,0 +1,338 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "LoraTrack · API de ubicaciones",
+    "description": "Exportación histórica de posiciones, con coordenadas locales y geográficas disponibles. Para probarla, inicia sesión en LoraTrack en el mismo navegador."
+  },
+  "servers": [
+    {
+      "url": "/"
+    }
+  ],
+  "paths": {
+    "/api/v1/positions": {
+      "get": {
+        "operationId": "exportPositions",
+        "summary": "Exportar posiciones históricas",
+        "description": "Cada fila es una estimación guardada. Las coordenadas originales del cálculo y las geográficas están disponibles solo cuando fueron almacenadas. Un filtro de un activo o plano de otra organización devuelve cero coincidencias.",
+        "security": [
+          {
+            "BrowserSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "format",
+            "in": "query",
+            "description": "JSON paginado o descarga CSV.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "json",
+                "csv"
+              ],
+              "default": "json"
+            }
+          },
+          {
+            "name": "scope",
+            "in": "query",
+            "description": "Historial de activos o posiciones por beacon vinculado a una unidad estática.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "asset",
+                "static_unit"
+              ],
+              "default": "asset"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "description": "Primer día UTC incluido, según calculated_at. Por defecto, hoy menos seis días.",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "description": "Último día UTC incluido. Por defecto, hoy. El rango máximo es de 31 días.",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "asset_id",
+            "in": "query",
+            "description": "ULID del activo.",
+            "schema": {
+              "type": "string",
+              "minLength": 26,
+              "maxLength": 26
+            }
+          },
+          {
+            "name": "floor_plan_id",
+            "in": "query",
+            "description": "ULID del plano.",
+            "schema": {
+              "type": "string",
+              "minLength": 26,
+              "maxLength": 26
+            }
+          },
+          {
+            "name": "per_page",
+            "in": "query",
+            "description": "Posiciones por página de JSON.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 500,
+              "default": 100
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "description": "Número de página de JSON.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000000,
+              "default": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Posiciones de la organización activa.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "next_page"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Position"
+                      }
+                    },
+                    "next_page": {
+                      "type": "integer",
+                      "nullable": true,
+                      "description": "Valor del parámetro page para continuar. Null al terminar."
+                    }
+                  }
+                }
+              },
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                },
+                "example": "id,scope,asset_id,asset_tag,asset_name,sku,device_id,floor_plan_id,location_id,zone_id,local_crs,x_m,y_m,z_m,raw_x_m,raw_y_m,gps_crs,latitude,longitude,accuracy_m,confidence,algorithm,algorithm_version,observed_at,received_at,calculated_at\n"
+              }
+            }
+          },
+          "401": {
+            "description": "Sin sesión de LoraTrack."
+          },
+          "403": {
+            "description": "Sin acceso a la organización activa o al mapa."
+          },
+          "422": {
+            "description": "Parámetros de consulta inválidos."
+          },
+          "429": {
+            "description": "Límite de 30 solicitudes por minuto excedido."
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "BrowserSession": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "laravel_session",
+        "description": "Cookie de sesión del navegador. Usa el inicio de sesión de LoraTrack."
+      }
+    },
+    "schemas": {
+      "Position": {
+        "type": "object",
+        "required": [
+          "id",
+          "scope",
+          "asset_id",
+          "asset_tag",
+          "asset_name",
+          "sku",
+          "device_id",
+          "floor_plan_id",
+          "location_id",
+          "zone_id",
+          "local_crs",
+          "x_m",
+          "y_m",
+          "z_m",
+          "raw_x_m",
+          "raw_y_m",
+          "gps_crs",
+          "latitude",
+          "longitude",
+          "accuracy_m",
+          "confidence",
+          "algorithm",
+          "algorithm_version",
+          "observed_at",
+          "received_at",
+          "calculated_at"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "ULID de la estimación."
+          },
+          "scope": {
+            "type": "string",
+            "description": "Nivel de la estimación.",
+            "enum": [
+              "asset",
+              "static_unit"
+            ]
+          },
+          "asset_id": {
+            "type": "string",
+            "description": "ULID del activo vinculado.",
+            "nullable": true
+          },
+          "asset_tag": {
+            "type": "string",
+            "description": "Identificador de inventario.",
+            "nullable": true
+          },
+          "asset_name": {
+            "type": "string",
+            "description": "Nombre del activo.",
+            "nullable": true
+          },
+          "sku": {
+            "type": "string",
+            "description": "Código del SKU vinculado.",
+            "nullable": true
+          },
+          "device_id": {
+            "type": "string",
+            "description": "ULID del beacon en static_unit.",
+            "nullable": true
+          },
+          "floor_plan_id": {
+            "type": "string",
+            "description": "ULID del plano de referencia.",
+            "nullable": true
+          },
+          "location_id": {
+            "type": "string",
+            "description": "ULID de la ubicación física.",
+            "nullable": true
+          },
+          "zone_id": {
+            "type": "string",
+            "description": "ULID del área, cuando la estimación del activo la tiene registrada.",
+            "nullable": true
+          },
+          "local_crs": {
+            "type": "string",
+            "description": "floor_plan_meters si X/Y tienen un plano de referencia.",
+            "nullable": true
+          },
+          "x_m": {
+            "type": "number",
+            "description": "Coordenada X en metros.",
+            "nullable": true
+          },
+          "y_m": {
+            "type": "number",
+            "description": "Coordenada Y en metros.",
+            "nullable": true
+          },
+          "z_m": {
+            "type": "number",
+            "description": "Altura local en metros, si se guardó.",
+            "nullable": true
+          },
+          "raw_x_m": {
+            "type": "number",
+            "description": "X del cálculo antes de filtros, si se guardó.",
+            "nullable": true
+          },
+          "raw_y_m": {
+            "type": "number",
+            "description": "Y del cálculo antes de filtros, si se guardó.",
+            "nullable": true
+          },
+          "gps_crs": {
+            "type": "string",
+            "description": "EPSG:4326 si hay un par de coordenadas geográficas.",
+            "nullable": true
+          },
+          "latitude": {
+            "type": "number",
+            "description": "Latitud almacenada, en grados decimales.",
+            "nullable": true
+          },
+          "longitude": {
+            "type": "number",
+            "description": "Longitud almacenada, en grados decimales.",
+            "nullable": true
+          },
+          "accuracy_m": {
+            "type": "number",
+            "description": "Margen de error estimado en metros.",
+            "nullable": true
+          },
+          "confidence": {
+            "type": "number",
+            "description": "Confianza en una escala de 0 a 1.",
+            "nullable": true
+          },
+          "algorithm": {
+            "type": "string",
+            "description": "Método de cálculo."
+          },
+          "algorithm_version": {
+            "type": "string",
+            "description": "Versión del método."
+          },
+          "observed_at": {
+            "type": "string",
+            "description": "Instante de observación, en UTC.",
+            "format": "date-time",
+            "nullable": true
+          },
+          "received_at": {
+            "type": "string",
+            "description": "Instante de recepción, en UTC.",
+            "format": "date-time",
+            "nullable": true
+          },
+          "calculated_at": {
+            "type": "string",
+            "description": "Instante de cálculo, en UTC.",
+            "format": "date-time"
+          }
+        }
+      }
+    }
+  }
+}

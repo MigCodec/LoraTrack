@@ -41,6 +41,8 @@ php artisan view:cache
 
 Do not regenerate `APP_KEY` in an existing production environment because it invalidates encrypted data and sessions.
 
+After deployment, open `/docs/api` on the application host and use an account with map access to verify the location export. See [Swagger UI for this deployment](https://v1.loratrack.cl/docs/api). Unauthenticated requests to `/api/v1/positions` should return HTTP 401.
+
 ## File Permissions
 
 Laravel requires write access to:

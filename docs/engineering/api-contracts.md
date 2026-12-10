@@ -2,7 +2,7 @@
 
 ## Scope
 
-This document summarizes relevant HTTP routes for integrations, operations, and visualization. It is not a formal OpenAPI specification, but it provides a review baseline for engineering teams.
+This document summarizes HTTP routes for integrations, operations, and visualization. The location export API has a formal OpenAPI specification.
 
 ## Conventions
 
@@ -11,6 +11,22 @@ This document summarizes relevant HTTP routes for integrations, operations, and 
 - Exposed identifiers are generally ULIDs.
 - Error responses follow Laravel behavior unless explicitly customized.
 - Examples are sanitized.
+
+## Location Export API v1
+
+Open **Support → Documentation → Open Swagger UI**, or open `/docs/api` on the LoraTrack host. For this deployment, use [Swagger UI](https://v1.loratrack.cl/docs/api). The machine-readable contract is at `/docs/openapi.json`.
+
+Sign in to LoraTrack in the same browser and select the organization to export. Swagger sends the existing session cookie. The API requires map access and applies the same organization boundary to every format. For an HTTP client, send the authenticated LoraTrack session cookie along with the request.
+
+| Request | Response |
+| --- | --- |
+| `GET /api/v1/positions` | JSON with `data` and `next_page`. |
+| `GET /api/v1/positions?format=csv` | CSV attachment with column headers. |
+| `GET /api/v1/positions?scope=static_unit&format=csv` | CSV of positions for individual beacons linked to static assets. |
+
+Use `from` and `to` as inclusive UTC dates in `YYYY-MM-DD` format. They filter by calculation date. The default is the last seven UTC dates including today. A request may cover up to 31 days. Optional `asset_id` and `floor_plan_id` filters take ULIDs. For JSON, pass the returned `next_page` as `page` and use `per_page` to choose one to 500 rows. The API limits requests to 30 per minute.
+
+The response includes floor-plan X, Y and Z in meters, pre-filter X/Y when recorded, latitude and longitude in decimal degrees when stored, confidence, estimated error in meters, the calculation method and UTC timestamps. Floor-plan coordinates are relative to the identified floor. LoraTrack does not derive GPS coordinates from an indoor point. Missing measurements are JSON nulls or empty CSV cells. CSV text that spreadsheet software could interpret as a formula is prefixed with an apostrophe. Latitude and longitude are separate numeric columns.
 
 ## TTI Ingestion
 

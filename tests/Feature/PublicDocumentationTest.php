@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
+use App\Positioning\PositionExport;
 use Tests\TestCase;
 
 class PublicDocumentationTest extends TestCase
@@ -20,8 +21,27 @@ class PublicDocumentationTest extends TestCase
             ->assertSee('Production Deployment Architecture')
             ->assertSee(route('docs.download', 'technical'), false)
             ->assertSee(route('docs.download', 'deployment'), false)
+            ->assertSee(route('docs.api'), false)
+            ->assertSee(route('docs.openapi'), false)
             ->assertSee(route('docs.diagram', 'system-architecture'), false)
             ->assertSee(route('docs.diagram', 'production-deployment'), false);
+    }
+
+    public function test_swagger_exposes_the_location_export_contract_without_position_data(): void
+    {
+        $this->get(route('docs.api'))
+            ->assertOk()
+            ->assertSee('swagger-ui-bundle.js', false)
+            ->assertSee('data-schema-url="/docs/openapi.json"', false)
+            ->assertSee('Iniciar sesión para probar la API');
+
+        $response = $this->getJson(route('docs.openapi'))->assertOk()
+            ->assertJsonPath('openapi', '3.0.3')
+            ->assertJsonPath('info.version', trim(file_get_contents(base_path('docs/VERSION'))))
+            ->assertJsonPath('components.securitySchemes.BrowserSession.name', config('session.cookie'));
+
+        $this->assertSame('exportPositions', $response->json('paths')['/api/v1/positions']['get']['operationId']);
+        $this->assertSame(PositionExport::COLUMNS, array_keys($response->json('components.schemas.Position.properties')));
     }
 
     public function test_public_documentation_can_be_downloaded_as_pdf(): void

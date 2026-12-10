@@ -24,6 +24,16 @@ class StaticAssetPosition extends Model
         return ['observed_at' => 'datetime', 'calculated_at' => 'datetime', 'evidence' => 'array'];
     }
 
+    public function assignment(): BelongsTo
+    {
+        return $this->belongsTo(AssetDeviceAssignment::class, 'asset_device_assignment_id');
+    }
+
+    public function telemetryEvent(): BelongsTo
+    {
+        return $this->belongsTo(TelemetryEvent::class);
+    }
+
     public function floorPlan(): BelongsTo
     {
         return $this->belongsTo(FloorPlan::class);

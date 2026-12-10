@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 use App\Http\Controllers\AlertController;
 use App\Http\Controllers\AlertRuleController;
-use App\Http\Controllers\AutomationSettingsController;
 use App\Http\Controllers\Api\MerakiAccessPointIndexController;
+use App\Http\Controllers\Api\PositionExportController;
 use App\Http\Controllers\AssetController;
 use App\Http\Controllers\AssetDeviceAssignmentController;
 use App\Http\Controllers\AssetPhotoController;
@@ -15,6 +15,7 @@ use App\Http\Controllers\Auth\MicrosoftController;
 use App\Http\Controllers\Auth\NewPasswordController;
 use App\Http\Controllers\Auth\PasswordResetLinkController;
 use App\Http\Controllers\Auth\RegisteredOrganizationController;
+use App\Http\Controllers\AutomationSettingsController;
 use App\Http\Controllers\CalibrationController;
 use App\Http\Controllers\ConnectorController;
 use App\Http\Controllers\DashboardController;
@@ -40,6 +41,8 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/favicon.ico', FaviconController::class)->name('favicon');
 Route::get('/docs', [PublicDocumentationController::class, 'index'])->name('docs.index');
+Route::get('/docs/api', [PublicDocumentationController::class, 'api'])->name('docs.api');
+Route::get('/docs/openapi.json', [PublicDocumentationController::class, 'openApi'])->name('docs.openapi');
 Route::get('/docs/{document}/download', [PublicDocumentationController::class, 'download'])
     ->whereIn('document', ['technical', 'deployment'])
     ->name('docs.download');
@@ -89,6 +92,9 @@ Route::middleware('auth')->group(function (): void {
     Route::get('/floor-plans', [FloorPlanController::class, 'index'])->name('floor-plans.index');
     Route::get('/floor-plans/{floorPlan}/file', FloorPlanFileController::class)->name('floor-plans.file');
     Route::get('/floor-plans/{floorPlan}/model', FloorPlanModelController::class)->name('floor-plans.model');
+    Route::get('/api/v1/positions', PositionExportController::class)
+        ->middleware(['permission:maps.view', 'throttle:30,1'])
+        ->name('api.positions.index');
     Route::get('/map', [MapController::class, 'index'])->middleware('permission:maps.view')->name('map.index');
     Route::get('/map/{floorPlan}/data', [MapController::class, 'data'])->middleware('permission:maps.view')->name('map.data');
     Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])->name('logout');

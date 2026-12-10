@@ -25,7 +25,7 @@ The current publication version is recorded in [`VERSION`](VERSION). Stable HTML
 - [System Architecture](architecture/system-architecture.md)
 - [Production Deployment Architecture](architecture/production-deployment.md)
 - [External Integrations](engineering/integrations.md)
-- [API Contracts](engineering/api-contracts.md)
+- [API Contracts](engineering/api-contracts.md) and [Swagger UI for location exports](https://v1.loratrack.cl/docs/api), available at `/docs/api` on each deployment.
 - [Security and Identity](engineering/security-and-identity.md)
 - [Production Infrastructure Requirements](operations/dependency-matrix.md)
 - [Production Deployment and Configuration](operations/deployment-and-environments.md)
