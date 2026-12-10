@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Http\Controllers\AlertController;
 use App\Http\Controllers\AlertRuleController;
+use App\Http\Controllers\Api\InventoryController;
 use App\Http\Controllers\Api\MerakiAccessPointIndexController;
 use App\Http\Controllers\Api\PositionExportController;
 use App\Http\Controllers\AssetController;
@@ -92,9 +93,19 @@ Route::middleware('auth')->group(function (): void {
     Route::get('/floor-plans', [FloorPlanController::class, 'index'])->name('floor-plans.index');
     Route::get('/floor-plans/{floorPlan}/file', FloorPlanFileController::class)->name('floor-plans.file');
     Route::get('/floor-plans/{floorPlan}/model', FloorPlanModelController::class)->name('floor-plans.model');
-    Route::get('/api/v1/positions', PositionExportController::class)
-        ->middleware(['permission:maps.view', 'throttle:30,1'])
-        ->name('api.positions.index');
+    Route::prefix('api/v1')->name('api.')->middleware('throttle:30,1')->group(function (): void {
+        Route::middleware('permission:assets.view')->group(function (): void {
+            Route::get('/assets', [InventoryController::class, 'assets'])->name('inventory.assets');
+            Route::get('/catalog/skus', [InventoryController::class, 'skus'])->name('inventory.skus');
+            Route::get('/devices', [InventoryController::class, 'devices'])->name('inventory.devices');
+            Route::get('/assets/{asset}/track', [AssetTrackController::class, 'data'])->name('assets.track');
+        });
+        Route::middleware('permission:maps.view')->group(function (): void {
+            Route::get('/floor-plans', [InventoryController::class, 'floorPlans'])->name('inventory.floor-plans');
+            Route::get('/floor-plans/{floorPlan}/map', [MapController::class, 'data'])->name('map.snapshot');
+            Route::get('/positions', PositionExportController::class)->name('positions.index');
+        });
+    });
     Route::get('/map', [MapController::class, 'index'])->middleware('permission:maps.view')->name('map.index');
     Route::get('/map/{floorPlan}/data', [MapController::class, 'data'])->middleware('permission:maps.view')->name('map.data');
     Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])->name('logout');

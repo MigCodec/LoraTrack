@@ -25,6 +25,8 @@ return Application::configure(basePath: dirname(__DIR__))
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(
-            fn (Request $request): bool => $request->routeIs('api.positions.index') || $request->expectsJson(),
+            fn (Request $request): bool => $request->routeIs(
+                'api.positions.index', 'api.inventory.*', 'api.assets.track', 'api.map.snapshot', 'api.meraki-access-points.index',
+            ) || $request->expectsJson(),
         );
     })->create();
