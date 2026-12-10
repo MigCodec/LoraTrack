@@ -97,7 +97,7 @@ class EvaluateAlerts extends Command
         foreach (Zone::query()->with('alertRules')->whereHas('alertRules', fn ($query) => $query->where('enabled', true))->get() as $zone) {
             foreach ($assets as $asset) {
                 $position = $asset->latestPosition;
-                if (! $position) {
+                if (! $position || $position->algorithm === PositionEstimate::TWO_ANCHOR_ALGORITHM) {
                     continue;
                 }
                 $state = ZonePresenceState::query()->firstOrNew(['zone_id' => $zone->id, 'asset_id' => $asset->id]);
@@ -149,7 +149,8 @@ class EvaluateAlerts extends Command
                 $position = $asset->latestPosition;
                 $state = $position?->filter_state ?? [];
                 $speed = hypot((float) ($state['vx'] ?? 0), (float) ($state['vy'] ?? 0)) * 3.6;
-                $triggered = $position && ($rule->trigger_type === 'speed_above' ? $speed > $rule->threshold : $speed < $rule->threshold);
+                $triggered = $position && $position->algorithm !== PositionEstimate::TWO_ANCHOR_ALGORITHM
+                    && ($rule->trigger_type === 'speed_above' ? $speed > $rule->threshold : $speed < $rule->threshold);
                 if ($triggered) {
                     $active[] = $this->openRule($rule, $asset, 'Velocidad: '.round($speed, 1).' km/h', $position->id);
                 }
@@ -163,7 +164,7 @@ class EvaluateAlerts extends Command
             }
             foreach ($assets as $asset) {
                 $position = $asset->latestPosition;
-                if (! $position) {
+                if (! $position || $position->algorithm === PositionEstimate::TWO_ANCHOR_ALGORITHM) {
                     continue;
                 }
                 $state = ZonePresenceState::query()->firstOrNew(['zone_id' => $zone->id, 'asset_id' => $asset->id]);

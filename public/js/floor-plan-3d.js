@@ -107,6 +107,9 @@ if (container) {
         if (marker.kind === 'asset') {
             return {color: 0x14b8a6, emissive: 0x042f2e, label: 'ASSET'};
         }
+        if (marker.kind === 'detection') {
+            return {color: 0xf59e0b, emissive: 0x451a03, label: 'DETECCIÓN BLE'};
+        }
         if (marker.kind === 'scanner') {
             return {color: 0x7c3aed, emissive: 0x2e1065, label: 'AP'};
         }
@@ -151,7 +154,7 @@ if (container) {
             roughness: 0.35,
         });
 
-        if (marker.kind === 'asset') {
+        if (marker.kind === 'asset' || marker.kind === 'detection') {
             return new THREE.Mesh(new THREE.SphereGeometry(Math.max(gridSize * 0.008, 0.12), 20, 12), material);
         }
         if (marker.kind === 'scanner') {
@@ -265,6 +268,13 @@ if (container) {
                             x: anchor.x_meters,
                             y: anchor.y_meters,
                             z: anchor.z_meters,
+                        })),
+                        ...(data.detections || []).map((detection) => ({
+                            kind: 'detection',
+                            name: detection.name,
+                            x: detection.x_meters,
+                            y: detection.y_meters,
+                            z: 0.65,
                         })),
                         ...(data.positions || []).map((position) => ({
                             kind: 'asset',

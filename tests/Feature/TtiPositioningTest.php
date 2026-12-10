@@ -14,6 +14,7 @@ use App\Models\DeviceInstallation;
 use App\Models\FloorPlan;
 use App\Models\Location;
 use App\Models\PositionEstimate;
+use App\Models\SignalObservation;
 use App\Models\TelemetryEvent;
 use App\Models\User;
 use App\Positioning\BleObservationExtractor;
@@ -26,6 +27,94 @@ use Tests\TestCase;
 class TtiPositioningTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_two_scanners_position_an_asset_and_show_a_shared_unregistered_mac(): void
+    {
+        $this->freezeTime();
+        $location = Location::query()->create(['name' => 'Piso BLE', 'type' => 'floor']);
+        $plan = FloorPlan::query()->create([
+            'location_id' => $location->id,
+            'name' => 'Piso BLE',
+            'file_path' => 'floor-plans/ble.png',
+            'original_name' => 'ble.png',
+            'mime_type' => 'image/png',
+            'width_meters' => 20,
+            'height_meters' => 20,
+        ]);
+        $connector = Connector::query()->create([
+            'name' => 'TTI', 'kind' => ConnectorKind::Telemetry, 'provider' => ConnectorProvider::TtiWebhook,
+        ]);
+        $beacon = Device::query()->create(['identifier' => 'AABBCCDDEE01', 'name' => 'Tag', 'type' => 'beacon']);
+        $asset = Asset::query()->create(['asset_tag' => 'BLE-1', 'name' => 'Activo BLE', 'mobility' => 'mobile']);
+        AssetDeviceAssignment::query()->create([
+            'asset_id' => $asset->id,
+            'device_id' => $beacon->id,
+            'tracking_strategy' => 'mobile_beacon_fixed_scanners',
+            'started_at' => now()->subHour(),
+        ]);
+
+        foreach ([0, 10] as $index => $x) {
+            $scanner = Device::query()->create([
+                'identifier' => 'EBE6DCFFFF63A5F'.($index + 1),
+                'name' => 'Scanner '.($index + 1),
+                'type' => 'scanner',
+                'status' => 'active',
+            ]);
+            DeviceInstallation::query()->create([
+                'device_id' => $scanner->id,
+                'location_id' => $location->id,
+                'floor_plan_id' => $plan->id,
+                'x' => $x,
+                'y' => 10,
+                'reference_rssi' => -59,
+                'path_loss_exponent' => 2,
+                'started_at' => now()->subHour(),
+            ]);
+            $seenAt = now()->subSeconds(4 + $index);
+            $event = TelemetryEvent::query()->create([
+                'connector_id' => $connector->id,
+                'device_id' => $scanner->id,
+                'external_event_id' => 'scanner-'.$index,
+                'observed_at' => $seenAt,
+                'received_at' => now(),
+                'raw_payload' => [],
+                'processing_status' => 'processed',
+            ]);
+            foreach (['AABBCCDDEE01', 'AABBCCDDEE02', 'AABBCCDDEE03'] as $mac) {
+                SignalObservation::query()->create([
+                    'telemetry_event_id' => $event->id,
+                    'transmitter_mac' => $mac,
+                    'receiver_identifier' => $scanner->identifier,
+                    'rssi' => -76,
+                    'observed_at' => $index === 0 && $mac === 'AABBCCDDEE03' ? now()->subMinute() : $seenAt,
+                ]);
+            }
+
+            app(TelemetryPositioningService::class)->positionEvent($event);
+        }
+
+        $position = PositionEstimate::query()->sole();
+        $this->assertSame($asset->id, $position->asset_id);
+        $this->assertSame(PositionEstimate::TWO_ANCHOR_ALGORITHM, $position->algorithm);
+        $this->assertNull($position->zone_id);
+        $this->assertLessThanOrEqual(0.35, (float) $position->confidence);
+        $this->assertCount(2, $position->evidence);
+        $this->assertArrayHasKey('observation_id', $position->evidence[0]);
+
+        $this->actingAs(User::factory()->create(['role' => UserRole::Admin]))
+            ->getJson(route('map.data', $plan))
+            ->assertOk()
+            ->assertJsonPath('positions.0.asset_id', $asset->id)
+            ->assertJsonCount(1, 'detections')
+            ->assertJsonPath('detections.0.mac', 'AABBCCDDEE02')
+            ->assertJsonPath('detections.0.algorithm', PositionEstimate::TWO_ANCHOR_ALGORITHM);
+
+        $this->get(route('floor-plans.index', ['plan' => $plan]))
+            ->assertOk()
+            ->assertSee('Detección BLE · AA:BB:CC:DD:EE:02');
+
+        $this->assertDatabaseMissing('devices', ['identifier' => 'AABBCCDDEE02']);
+    }
 
     public function test_mac_and_rssi_observations_position_asset_inside_zone(): void
     {

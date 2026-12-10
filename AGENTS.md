@@ -184,7 +184,7 @@ Estas URLs son puntos de partida, no sustituyen revisar autenticación, paginaci
 - La intensidad RSSI no equivale directamente a distancia confiable. Cualquier conversión debe usar parámetros calibrables por dispositivo y entorno.
 - Cuando la evidencia sea insuficiente, devolver una posición desconocida o de baja confianza en vez de fabricar precisión.
 - El payload confirmado contiene como mínimo MAC y RSSI. El normalizador debe aceptar aliases documentados, pero el contrato interno siempre usa `transmitter_mac` normalizada y `rssi` entero en dBm.
-- La solución matemática 2D y la regla operativa exigen al menos tres anclas activas, no colineales, con coordenadas conocidas en la misma ubicación. Cada instalación conserva RSSI de referencia a un metro y exponente de pérdida calibrables.
+- La multilateración 2D usa al menos tres anclas activas no colineales. Con dos anclas activas distintas en el mismo plano se admite una estimación de baja confianza que conserva la incertidumbre. Mostrar las MAC detectadas por dos o más scanners en el mismo plano dentro de la ventana temporal, incluso si no están registradas. Cada instalación conserva RSSI de referencia a un metro y exponente de pérdida calibrables.
 - Mantener por separado posición actual e historial. La vista actual puede ser una proyección regenerable desde los eventos.
 
 ## Planos y zonas
@@ -202,7 +202,7 @@ Estas URLs son puntos de partida, no sustituyen revisar autenticación, paginaci
 - El rol efectivo pertenece a `organization_memberships`, no globalmente al usuario. Un mismo usuario puede tener roles diferentes en distintas organizaciones.
 - El contexto activo se resuelve en middleware desde una membresía válida. Nunca aceptar un `organization_id` aportado por formularios o payloads como fuente de autorización.
 - Validaciones `exists` y `unique`, route model binding, archivos privados, jobs, comandos, webhooks, conectores y tareas programadas deben mantener el mismo aislamiento tenant que las consultas web.
-- El registro público permite crear una organización aislada con nombre, correo administrativo y contraseña. Debe conservar rate limiting, protección anti-bot, transacción atómica y rechazo de correos ya registrados. Las invitaciones se usan para incorporar cuentas a organizaciones existentes.
+- El registro público permite crear una organización aislada con nombre, correo administrativo y contraseña. Debe conservar rate limiting, protección anti-bot, transacción atómica y rechazo de correos ya registrados. Las organizaciones existentes pueden incorporar usuarios mediante invitaciones. Un administrador también puede crear una cuenta nueva en la organización activa y establecer su contraseña local.
 - Los usuarios inician sesión mediante correo y contraseña o mediante un botón de acceso con Microsoft.
 - El login local debe usar hashing, sesiones, protección CSRF, regeneración de sesión al autenticar y rate limiting provistos por Laravel.
 - La autenticación Microsoft debe usar OAuth 2.0/OpenID Connect mediante una integración mantenida para Laravel. Validar `state`, callback y correo/identificador del proveedor; no implementar el protocolo manualmente.

@@ -10,6 +10,7 @@ use App\Models\DeviceInstallation;
 use App\Models\FloorPlan;
 use App\Models\Location;
 use App\Models\PositionEstimate;
+use App\Positioning\FloorBleDetections;
 use App\Tenancy\OrganizationContext;
 use App\Tenancy\TenantRule;
 use Illuminate\Http\RedirectResponse;
@@ -22,7 +23,7 @@ use Illuminate\View\View;
 
 class FloorPlanController extends Controller
 {
-    public function index(Request $request): View
+    public function index(Request $request, FloorBleDetections $detections): View
     {
         $plans = FloorPlan::query()->with(['location', 'zones.alertRules'])->latest()->get();
         $selectedPlan = $plans->firstWhere('id', $request->query('plan')) ?? $plans->first();
@@ -47,6 +48,7 @@ class FloorPlanController extends Controller
             'plans' => $plans,
             'selectedPlan' => $selectedPlan,
             'assetPositions' => $assetPositions,
+            'bleDetections' => $selectedPlan ? $detections->forPlan($selectedPlan, $installations, $assetPositions) : collect(),
             'installations' => $installations,
         ]);
     }

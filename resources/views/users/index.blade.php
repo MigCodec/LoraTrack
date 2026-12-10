@@ -14,9 +14,9 @@
         @endforeach
     </section>
 
-    <div class="grid gap-6 xl:grid-cols-[minmax(0,1fr)_21rem]">
+    <div class="users-management-layout grid gap-6">
         <section class="panel min-w-0">
-            <div class="panel-header flex-wrap gap-3"><div><h2 class="panel-title">Usuarios de la empresa</h2><p class="panel-subtitle">Asigna grupos y controla la vigencia de acceso sin modificar la identidad global de la cuenta.</p></div><span class="status-badge status-active">{{ $users->count() }} cuentas</span></div>
+            <div class="panel-header flex-wrap gap-3"><div><h2 class="panel-title">Usuarios de la empresa</h2><p class="panel-subtitle">Asigna grupos y controla la vigencia de acceso sin modificar la identidad global de la cuenta.</p></div><div class="flex items-center gap-3"><span class="status-badge status-active">{{ $users->count() }} cuentas</span><a class="action-link" href="#create-user">Crear usuario</a></div></div>
 
             @if($invitations->isNotEmpty())
                 <div class="border-b border-slate-200 bg-slate-50 px-5 py-4">
@@ -90,28 +90,64 @@
         </section>
 
         <aside class="space-y-6">
-            <form method="POST" action="{{ route('user-invitations.store') }}" class="panel h-fit space-y-4 p-5" data-access-form>
+            @php($createErrors = $errors->getBag('createUser'))
+            @php($createAccess = $createErrors->any() ? old('access_type', 'permanent') : 'permanent')
+            <form id="create-user" method="POST" action="{{ route('users.store') }}" class="panel h-fit space-y-4 p-5" data-access-form>
                 @csrf
-                <div><h2 class="font-semibold">Invitar usuario</h2><p class="mt-1 text-xs leading-5 text-slate-500">El correo usará la identidad de {{ app(App\Tenancy\OrganizationContext::class)->organization()->name }}.</p></div>
-                <label class="field-label">Correo del invitado<input class="field-input" type="email" name="email" value="{{ old('email') }}" required autocomplete="off"></label>
-                <label class="field-label">Grupo<select class="field-input" name="role">@foreach($roles as $role)<option value="{{ $role->value }}" @selected(old('role', 'viewer') === $role->value)>{{ $role->label() }}</option>@endforeach</select></label>
-                <label class="field-label">Vigencia<select class="field-input" name="access_type" data-access-type><option value="permanent">Permanente</option><option value="until">Hasta una fecha</option></select></label>
-                <label class="field-label" data-expiration-field hidden>Fecha de vencimiento<input class="field-input" type="date" name="membership_expires_at" min="{{ now()->toDateString() }}" data-expiration-date disabled></label>
-                <button class="btn-primary w-full">Enviar invitación</button>
-                <p class="text-xs leading-5 text-slate-400">El enlace de registro vence en 7 días; la vigencia de la membresía se administra por separado.</p>
+                <div>
+                    <h2 class="font-semibold">Crear usuario</h2>
+                    <p class="mt-1 text-xs leading-5 text-slate-500">La cuenta puede iniciar sesión de inmediato con la contraseña que definas aquí.</p>
+                </div>
+                @if($createErrors->any())
+                    <ul id="create-user-errors" role="alert" class="space-y-1 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+                        @foreach($createErrors->all() as $message)
+                            <li>{{ $message }}</li>
+                        @endforeach
+                    </ul>
+                @endif
+                <label class="field-label">Nombre
+                    <input class="field-input" name="name" value="{{ $createErrors->any() ? old('name') : '' }}" maxlength="255" required autocomplete="off">
+                </label>
+                <label class="field-label">Correo
+                    <input class="field-input" type="email" name="email" value="{{ $createErrors->any() ? old('email') : '' }}" maxlength="255" required autocomplete="off" @if($createErrors->has('email')) aria-invalid="true" aria-describedby="create-user-errors" @endif>
+                </label>
+                <label class="field-label">Grupo
+                    <select class="field-input" name="role" required>
+                        @foreach($roles as $role)
+                            <option value="{{ $role->value }}" @selected(($createErrors->any() ? old('role', 'viewer') : 'viewer') === $role->value)>{{ $role->label() }}</option>
+                        @endforeach
+                    </select>
+                </label>
+                <label class="field-label">Vigencia
+                    <select class="field-input" name="access_type" data-access-type required>
+                        <option value="permanent" @selected($createAccess === 'permanent')>Permanente</option>
+                        <option value="until" @selected($createAccess === 'until')>Hasta una fecha</option>
+                    </select>
+                </label>
+                <label class="field-label" data-expiration-field @hidden($createAccess !== 'until')>Fecha de vencimiento
+                    <input class="field-input" type="date" name="expires_at" min="{{ now()->toDateString() }}" value="{{ $createErrors->any() ? old('expires_at') : '' }}" data-expiration-date @disabled($createAccess !== 'until')>
+                </label>
+                <label class="field-label">Contraseña
+                    <input class="field-input" type="password" name="password" minlength="12" required autocomplete="new-password" aria-describedby="create-user-password-help{{ $createErrors->has('password') ? ' create-user-errors' : '' }}" @if($createErrors->has('password')) aria-invalid="true" @endif>
+                    <span id="create-user-password-help" class="mt-1 text-xs text-slate-500">Mínimo 12 caracteres.</span>
+                </label>
+                <label class="field-label">Confirmar contraseña
+                    <input class="field-input" type="password" name="password_confirmation" required autocomplete="new-password">
+                </label>
+                <button class="btn-primary w-full" type="submit">Crear usuario</button>
             </form>
 
-            <details class="panel h-fit p-5">
-                <summary class="cursor-pointer text-sm font-semibold text-slate-700">Crear una cuenta manualmente</summary>
-                <form method="POST" action="{{ route('users.store') }}" class="mt-4 space-y-4" data-access-form>
+            <details class="panel h-fit p-5" @if($errors->getBag('default')->any()) open @endif>
+                <summary class="cursor-pointer text-sm font-semibold text-slate-700">Invitar por correo</summary>
+                <form method="POST" action="{{ route('user-invitations.store') }}" class="mt-4 space-y-4" data-access-form>
                     @csrf
-                    <label class="field-label">Nombre<input class="field-input" name="name" required></label>
-                    <label class="field-label">Correo<input class="field-input" type="email" name="email" required></label>
-                    <label class="field-label">Grupo<select class="field-input" name="role">@foreach($roles as $role)<option value="{{ $role->value }}">{{ $role->label() }}</option>@endforeach</select></label>
+                    <p class="text-xs leading-5 text-slate-500">El correo usará la identidad de {{ app(App\Tenancy\OrganizationContext::class)->organization()->name }}.</p>
+                    <label class="field-label">Correo del invitado<input class="field-input" type="email" name="email" value="{{ $createErrors->any() ? '' : old('email') }}" required autocomplete="off"></label>
+                    <label class="field-label">Grupo<select class="field-input" name="role">@foreach($roles as $role)<option value="{{ $role->value }}" @selected(($createErrors->any() ? 'viewer' : old('role', 'viewer')) === $role->value)>{{ $role->label() }}</option>@endforeach</select></label>
                     <label class="field-label">Vigencia<select class="field-input" name="access_type" data-access-type><option value="permanent">Permanente</option><option value="until">Hasta una fecha</option></select></label>
-                    <label class="field-label" data-expiration-field hidden>Fecha de vencimiento<input class="field-input" type="date" name="expires_at" min="{{ now()->toDateString() }}" data-expiration-date disabled></label>
-                    <label class="field-label">Contraseña temporal<input class="field-input" type="password" name="password" minlength="12" required></label>
-                    <button class="btn-secondary w-full">Crear usuario</button>
+                    <label class="field-label" data-expiration-field hidden>Fecha de vencimiento<input class="field-input" type="date" name="membership_expires_at" min="{{ now()->toDateString() }}" data-expiration-date disabled></label>
+                    <button class="btn-primary w-full">Enviar invitación</button>
+                    <p class="text-xs leading-5 text-slate-400">El enlace de registro vence en 7 días; la vigencia de la membresía se administra por separado.</p>
                 </form>
             </details>
         </aside>

@@ -7,6 +7,7 @@ namespace App\Http\Controllers;
 use App\Models\DeviceInstallation;
 use App\Models\FloorPlan;
 use App\Models\PositionEstimate;
+use App\Positioning\FloorBleDetections;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -21,7 +22,7 @@ class MapController extends Controller
         return view('map.index', compact('plans', 'plan'));
     }
 
-    public function data(FloorPlan $floorPlan): JsonResponse
+    public function data(FloorPlan $floorPlan, FloorBleDetections $detections): JsonResponse
     {
         $positions = PositionEstimate::query()->with(['asset.sku.product', 'zone', 'telemetryEvent'])->where('floor_plan_id', $floorPlan->id)->whereIn('id', PositionEstimate::query()->selectRaw('MAX(id)')->where('floor_plan_id', $floorPlan->id)->groupBy('asset_id'))->get();
         $anchors = DeviceInstallation::query()
@@ -32,7 +33,7 @@ class MapController extends Controller
             ->get();
         $installationsByIdentifier = $anchors->keyBy(fn (DeviceInstallation $installation): string => $installation->device->identifier);
 
-        return response()->json(['generated_at' => now()->toIso8601String(), 'anchors' => $anchors->map(fn ($installation): array => [
+        return response()->json(['generated_at' => now()->toIso8601String(), 'detections' => $detections->forPlan($floorPlan, $anchors, $positions), 'anchors' => $anchors->map(fn ($installation): array => [
             'id' => $installation->id,
             'name' => $installation->device->name,
             'identifier' => $installation->device->identifier,

@@ -655,7 +655,7 @@ if (realtimeMap) {
         const visible = (name) => document.querySelector(`[data-map-layer="${name}"]`)?.checked ?? true;
         markers.querySelectorAll('.map-zone').forEach((node) => { node.hidden = !visible('zones'); });
         markers.querySelectorAll('.map-anchor').forEach((node) => { node.hidden = !visible('beacons'); });
-        markers.querySelectorAll('.asset-marker,.asset-uncertainty,.asset-detection-circle').forEach((node) => { node.hidden = !visible('assets'); });
+        markers.querySelectorAll('.asset-marker,.asset-uncertainty,.asset-detection-circle,.ble-detection-marker').forEach((node) => { node.hidden = !visible('assets'); });
     };
     layerControls.forEach((control) => control.addEventListener('change', applyMapLayers));
     const zones = JSON.parse(document.querySelector('#map-zones')?.textContent || '[]');
@@ -743,7 +743,7 @@ if (realtimeMap) {
             mapHealth?.classList.remove('has-error');
             const healthTitle = mapHealth?.querySelector('strong');
             if (healthTitle) healthTitle.textContent = 'En línea';
-            markers.querySelectorAll('.map-anchor,.asset-marker,.asset-uncertainty,.asset-detection-circle').forEach((node) => node.remove());
+            markers.querySelectorAll('.map-anchor,.asset-marker,.asset-uncertainty,.asset-detection-circle,.ble-detection-marker').forEach((node) => node.remove());
             data.anchors.forEach((anchor) => {
                 const node=document.createElement('span'); node.className=`map-anchor ${anchor.type}`; node.style.left=`${anchor.x*100}%`; node.style.top=`${anchor.y*100}%`; node.title=`${anchor.name} · ${anchor.identifier}`; node.setAttribute('aria-label', anchor.name); const marker=document.createElement('i'); marker.setAttribute('aria-hidden', 'true'); node.appendChild(marker); markers.appendChild(node);
             });
@@ -752,12 +752,28 @@ if (realtimeMap) {
                 const uncertainty=document.createElement('div'); uncertainty.className=`asset-uncertainty${position.stale?' stale':''}`; uncertainty.style.left=`${position.x*100}%`; uncertainty.style.top=`${position.y*100}%`; uncertainty.style.width=`${uncertaintyDiameter}%`; uncertainty.style.height=`${uncertaintyDiameter}%`; uncertainty.title=`Error estimado: ${position.accuracy_meters.toFixed(2)} m · relativo ${(position.relative_error*100).toFixed(2)}%`; markers.appendChild(uncertainty);
                 const node=document.createElement('button'); node.type='button'; node.dataset.assetId=position.asset_id; node.setAttribute('aria-haspopup','dialog'); node.setAttribute('aria-label', `Ver detalles de ${position.name}`); node.className=`asset-marker${position.stale?' stale':''}${position.out_of_bounds?' out-of-bounds':''}`; node.style.left=`${position.x*100}%`; node.style.top=`${position.y*100}%`; node.title=`${position.name} · ${position.product||''} · ${position.zone||'Sin zona'} · última señal ${formatDate(position.last_seen_at)} · confianza ${Math.round(position.confidence*100)}% · error ±${position.accuracy_meters.toFixed(2)} m${position.out_of_bounds?' · fuera del plano':''}`; node.appendChild(spatialMarkerIcon('asset')); node.addEventListener('click',()=>showAssetDetails(position,node)); markers.appendChild(node);
             });
+            const detections = data.detections || [];
+            detections.forEach((detection) => {
+                const marker = document.createElement('span');
+                marker.className = 'ble-detection-marker';
+                marker.style.left = `${detection.x * 100}%`;
+                marker.style.top = `${detection.y * 100}%`;
+                marker.tabIndex = 0;
+                marker.setAttribute('role', 'img');
+                marker.setAttribute('aria-label', `${detection.name} · ±${detection.accuracy_meters.toFixed(1)} m`);
+                const label = document.createElement('span');
+                label.className = 'ble-detection-label';
+                label.setAttribute('aria-hidden', 'true');
+                label.textContent = marker.getAttribute('aria-label');
+                marker.appendChild(label);
+                markers.appendChild(marker);
+            });
             const selectedPosition = data.positions.find((position) => position.asset_id === selectedAssetId);
             if (selectedPosition && technicalDialog?.open) showAssetDetails(selectedPosition, markers.querySelector(`[data-asset-id="${CSS.escape(selectedPosition.asset_id)}"]`), false);
             applyMapLayers();
-            if (positionStatus) positionStatus.querySelector('span').textContent = data.positions.length
-                ? `${data.positions.length} activo(s) triangulado(s) en este plano.`
-                : 'Sin posiciones calculadas para este plano. Verifica tracker asignado, uplink BLE procesado y al menos 3 beacons instalados.';
+            if (positionStatus) positionStatus.querySelector('span').textContent = data.positions.length || detections.length
+                ? `${data.positions.length} activo(s) y ${detections.length} detección(es) BLE en este plano.`
+                : 'Sin posiciones calculadas. Verifica las observaciones BLE y que haya al menos dos referencias activas en el plano.';
             updated.textContent=`Actualizado ${new Date(data.generated_at).toLocaleTimeString()}`;
         } catch {
             updated.textContent='No fue posible actualizar';

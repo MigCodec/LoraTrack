@@ -48,13 +48,7 @@ class RssiMultilateration
             $estimated = $measurement->estimatedDistance();
             $geometric = hypot($x - $measurement->x, $y - $measurement->y);
             $errors[] = ($geometric - $estimated) ** 2;
-            $evidence[] = [
-                'anchor' => $measurement->identifier,
-                'rssi' => $measurement->rssi,
-                'estimated_distance' => round($estimated, 3),
-                'x' => $measurement->x,
-                'y' => $measurement->y,
-            ];
+            $evidence[] = $measurement->evidence();
         }
 
         $rmse = sqrt(array_sum($errors) / count($errors));

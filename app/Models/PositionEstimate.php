@@ -14,6 +14,8 @@ class PositionEstimate extends Model
     use BelongsToOrganization;
     use HasUlids;
 
+    public const TWO_ANCHOR_ALGORITHM = 'rssi_two_anchor';
+
     protected $fillable = [
         'asset_id', 'location_id', 'floor_plan_id', 'zone_id', 'telemetry_event_id', 'algorithm',
         'algorithm_version', 'x', 'y', 'raw_x', 'raw_y', 'z',

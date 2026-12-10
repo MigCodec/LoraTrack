@@ -5,6 +5,7 @@ namespace Tests\Unit;
 use App\Positioning\AnchorMeasurement;
 use App\Positioning\BleObservationExtractor;
 use App\Positioning\RssiMultilateration;
+use App\Positioning\RssiTwoAnchorPositioning;
 use InvalidArgumentException;
 use PHPUnit\Framework\TestCase;
 
@@ -31,6 +32,38 @@ class RssiMultilaterationTest extends TestCase
             new AnchorMeasurement('A', 0, 0, -60),
             new AnchorMeasurement('B', 10, 0, -70),
         ]);
+    }
+
+    public function test_two_anchor_estimate_covers_both_intersections_and_can_use_previous_position(): void
+    {
+        $positioning = new RssiTwoAnchorPositioning;
+        $first = new AnchorMeasurement('A', 0, 10, -76);
+        $second = new AnchorMeasurement('B', 10, 10, -76);
+
+        $ambiguous = $positioning->calculate($first, $second, 20, 20);
+        $this->assertNotNull($ambiguous);
+        $this->assertTrue($ambiguous->twoAnchor);
+        $this->assertEqualsWithDelta(5, $ambiguous->x, 0.01);
+        $this->assertEqualsWithDelta(10, $ambiguous->y, 0.01);
+        $this->assertLessThanOrEqual(0.35, $ambiguous->confidence);
+        $this->assertGreaterThan(5, $ambiguous->accuracyMeters);
+
+        $resolved = $positioning->calculate($first, $second, 20, 20, 5, 15);
+        $this->assertEqualsWithDelta(15, $resolved->y, 0.1);
+        $this->assertGreaterThan(10, $resolved->accuracyMeters);
+    }
+
+    public function test_two_anchor_estimate_falls_back_with_inconsistent_rssi_and_rejects_coincident_anchors(): void
+    {
+        $positioning = new RssiTwoAnchorPositioning;
+        $first = new AnchorMeasurement('A', 0, 0, -59);
+        $second = new AnchorMeasurement('B', 10, 0, -59);
+
+        $result = $positioning->calculate($first, $second, 20, 20);
+        $this->assertNotNull($result);
+        $this->assertEqualsWithDelta(5, $result->x, 0.01);
+        $this->assertLessThanOrEqual(0.35, $result->confidence);
+        $this->assertNull($positioning->calculate($first, new AnchorMeasurement('B', 0, 0, -59), 20, 20));
     }
 
     public function test_it_extracts_and_normalizes_mac_and_rssi(): void

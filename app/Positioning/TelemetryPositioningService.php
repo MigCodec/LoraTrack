@@ -12,7 +12,6 @@ use App\Models\PositionEstimate;
 use App\Models\SignalObservation;
 use App\Models\TelemetryEvent;
 use Illuminate\Support\Collection;
-use InvalidArgumentException;
 
 class TelemetryPositioningService
 {
@@ -23,7 +22,7 @@ class TelemetryPositioningService
     private ?string $repositionFailureOverride = null;
 
     public function __construct(
-        private readonly RssiMultilateration $multilateration,
+        private readonly RssiFloorPositioning $positioning,
         private readonly KalmanPositionFilter $kalman,
         private readonly ZoneClassifier $zones,
     ) {}
@@ -57,7 +56,7 @@ class TelemetryPositioningService
 
         $events = TelemetryEvent::query()
             ->where('device_id', $assignment->device_id)
-            ->has('signalObservations', '>=', 3)
+            ->has('signalObservations', '>=', 2)
             ->latest('received_at')
             ->lazy(100);
         foreach ($events as $event) {
@@ -70,7 +69,7 @@ class TelemetryPositioningService
         $identifier = $assignment->device->identifier;
         $fallbackEvents = TelemetryEvent::query()
             ->where(fn ($query) => $query->whereNull('device_id')->orWhere('device_id', '!=', $assignment->device_id))
-            ->has('signalObservations', '>=', 3)
+            ->has('signalObservations', '>=', 2)
             ->latest('received_at')
             ->lazy(100);
         foreach ($fallbackEvents as $event) {
@@ -88,10 +87,10 @@ class TelemetryPositioningService
             return $this->repositionFailureOverride;
         }
         if ($this->repositionEventsChecked === 0) {
-            return 'No se encontraron uplinks históricos del tracker con al menos 3 observaciones BLE.';
+            return 'No se encontraron uplinks históricos del tracker con al menos 2 observaciones BLE.';
         }
 
-        return "Se revisaron {$this->repositionEventsChecked} uplinks; el máximo fue {$this->repositionBestAnchorCount} MAC coincidentes con beacons instalados en un mismo plano (se requieren 3).";
+        return "Se revisaron {$this->repositionEventsChecked} uplinks; el máximo fue {$this->repositionBestAnchorCount} MAC coincidentes con beacons instalados en un mismo plano (se requieren 2).";
     }
 
     private function tryPositionEvent(Asset $asset, AssetDeviceAssignment $assignment, TelemetryEvent $event): bool
@@ -157,8 +156,8 @@ class TelemetryPositioningService
         );
         $bestAnchorCount = (int) ($installations->groupBy('floor_plan_id')->map->count()->max() ?? 0);
 
-        $this->calculateAndPersist($assignment->asset, $event, $installations, function (DeviceInstallation $installation) use ($signals): int {
-            return (int) $signals[BleObservationExtractor::normalizeMac($installation->device->identifier)]->rssi;
+        $this->calculateAndPersist($assignment->asset, $event, $installations, function (DeviceInstallation $installation) use ($signals): SignalObservation {
+            return $signals[BleObservationExtractor::normalizeMac($installation->device->identifier)];
         });
 
         return $bestAnchorCount;
@@ -179,23 +178,26 @@ class TelemetryPositioningService
                 continue;
             }
 
-            $from = ($event->observed_at ?? $event->received_at)->copy()->subSeconds(15);
+            $seenAt = $currentSignal->observed_at;
+            $window = (int) config('positioning.scanner_window_seconds');
             $signals = SignalObservation::query()
                 ->select(['id', 'transmitter_mac', 'receiver_identifier', 'rssi', 'observed_at'])
                 ->where('transmitter_mac', $currentSignal->transmitter_mac)
-                ->whereBetween('observed_at', [$from, $event->observed_at ?? $event->received_at])
+                ->whereBetween('observed_at', [$seenAt->copy()->subSeconds($window), $seenAt->copy()->addSeconds($window)])
                 ->latest('observed_at')
-                ->get()
-                ->unique('receiver_identifier')
-                ->keyBy('receiver_identifier');
+                ->get();
+            $latestSeenAt = $signals->first()?->observed_at ?? $seenAt;
+            $from = $latestSeenAt->copy()->subSeconds($window);
+            $signals = $signals->filter(fn (SignalObservation $signal): bool => $signal->observed_at->gte($from))
+                ->unique('receiver_identifier')->keyBy('receiver_identifier');
             $installations = $this->activeInstallations('scanner')->filter(
                 fn (DeviceInstallation $installation): bool => $signals->has(
                     BleObservationExtractor::normalizeMac($installation->device->identifier),
                 ),
             );
 
-            $this->calculateAndPersist($assignment->asset, $event, $installations, function (DeviceInstallation $installation) use ($signals): int {
-                return (int) $signals[BleObservationExtractor::normalizeMac($installation->device->identifier)]->rssi;
+            $this->calculateAndPersist($assignment->asset, $event, $installations, function (DeviceInstallation $installation) use ($signals): SignalObservation {
+                return $signals[BleObservationExtractor::normalizeMac($installation->device->identifier)];
             });
         }
     }
@@ -214,49 +216,68 @@ class TelemetryPositioningService
 
     /**
      * @param  Collection<int, DeviceInstallation>  $installations
-     * @param  callable(DeviceInstallation): int  $rssiFor
+     * @param  callable(DeviceInstallation): SignalObservation  $signalFor
      */
-    private function calculateAndPersist(Asset $asset, TelemetryEvent $event, Collection $installations, callable $rssiFor): void
+    private function calculateAndPersist(Asset $asset, TelemetryEvent $event, Collection $installations, callable $signalFor): void
     {
         $planGroup = $installations
             ->whereNotNull('floor_plan_id')
             ->groupBy('floor_plan_id')
             ->sortByDesc(fn (Collection $group): int => $group->count())
             ->first();
-        if (! $planGroup instanceof Collection || $planGroup->count() < 3) {
+        if (! $planGroup instanceof Collection || $planGroup->count() < 2) {
             return;
         }
 
-        $measurements = $planGroup->map(fn (DeviceInstallation $installation): AnchorMeasurement => new AnchorMeasurement(
-            identifier: $installation->device->identifier,
-            x: (float) $installation->x,
-            y: (float) $installation->y,
-            rssi: $rssiFor($installation),
-            referenceRssi: (int) $installation->reference_rssi,
-            pathLossExponent: (float) $installation->path_loss_exponent,
-        ))->values()->all();
+        $measurements = $planGroup->map(function (DeviceInstallation $installation) use ($signalFor): AnchorMeasurement {
+            $signal = $signalFor($installation);
 
-        try {
-            $result = $this->multilateration->calculate($measurements);
-        } catch (InvalidArgumentException) {
-            return;
-        }
+            return new AnchorMeasurement(
+                identifier: $installation->device->identifier,
+                x: (float) $installation->x,
+                y: (float) $installation->y,
+                rssi: (int) $signal->rssi,
+                referenceRssi: (int) $installation->reference_rssi,
+                pathLossExponent: (float) $installation->path_loss_exponent,
+                observationId: $signal->id,
+            );
+        })->values()->all();
 
         $floorPlan = FloorPlan::query()->with('zones')->find($planGroup->first()->floor_plan_id);
+        if (! $floorPlan) {
+            return;
+        }
+
+        $observedAt = $event->observed_at ?? $event->received_at;
         $previousEstimate = PositionEstimate::query()
             ->where('asset_id', $asset->id)
             ->where('floor_plan_id', $floorPlan?->id)
             ->where('telemetry_event_id', '!=', $event->id)
             ->latest('calculated_at')
             ->first();
-        $filtered = $this->kalman->filter(
+        $previousEstimate?->loadMissing('telemetryEvent');
+        $previousObservedAt = $previousEstimate?->telemetryEvent?->observed_at
+            ?? $previousEstimate?->telemetryEvent?->received_at;
+        $previousForAmbiguity = $previousEstimate?->algorithm !== PositionEstimate::TWO_ANCHOR_ALGORITHM
+            && $previousObservedAt
+            && $previousObservedAt->lte($observedAt)
+            && $previousObservedAt->gte($observedAt->copy()->subMinutes(10))
+            ? $previousEstimate : null;
+        $result = $this->positioning->calculate($floorPlan, $measurements, $previousForAmbiguity);
+        if (! $result) {
+            return;
+        }
+
+        $filtered = $result->twoAnchor ? null : $this->kalman->filter(
             $result->x,
             $result->y,
             $result->accuracyMeters,
-            $event->observed_at ?? $event->received_at,
+            $observedAt,
             $previousEstimate?->filter_state,
         );
-        $zone = $floorPlan ? $this->zones->classify($floorPlan, $filtered->x, $filtered->y) : null;
+        $x = $filtered?->x ?? $result->x;
+        $y = $filtered?->y ?? $result->y;
+        $zone = $result->twoAnchor ? null : $this->zones->classify($floorPlan, $x, $y);
 
         PositionEstimate::query()->updateOrCreate(
             ['asset_id' => $asset->id, 'telemetry_event_id' => $event->id],
@@ -264,17 +285,17 @@ class TelemetryPositioningService
                 'location_id' => $planGroup->first()->location_id,
                 'floor_plan_id' => $floorPlan?->id,
                 'zone_id' => $zone?->id,
-                'algorithm' => 'rssi_multilateration_kalman',
+                'algorithm' => $result->twoAnchor ? PositionEstimate::TWO_ANCHOR_ALGORITHM : 'rssi_multilateration_kalman',
                 'algorithm_version' => '1.0',
-                'x' => $filtered->x,
-                'y' => $filtered->y,
+                'x' => $x,
+                'y' => $y,
                 'raw_x' => $result->x,
                 'raw_y' => $result->y,
                 'confidence' => $result->confidence,
-                'accuracy_meters' => $filtered->accuracyMeters,
+                'accuracy_meters' => $filtered?->accuracyMeters ?? $result->accuracyMeters,
                 'calculated_at' => now(),
                 'evidence' => $result->evidence,
-                'filter_state' => $filtered->state,
+                'filter_state' => $filtered?->state,
             ],
         );
 

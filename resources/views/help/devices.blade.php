@@ -62,7 +62,7 @@
   ],
   "receiver_identifier": "B1000-001"
 }</code></pre>
-            <p class="mt-4 text-sm text-slate-600">LoraTrack exige al menos tres anclas no colineales en el mismo plano. La calibración utiliza RSSI a 1 metro y el factor de pérdida ambiental; el mapa representa el error estimado mediante un círculo de incertidumbre.</p>
+            <p class="mt-4 text-sm text-slate-600">Con dos referencias activas en el mismo plano, LoraTrack muestra una posición de baja confianza. Tres o más referencias no colineales permiten la multilateración 2D. Cuando dos scanners fijos ven la misma MAC dentro de la ventana de observación, el plano muestra la detección aunque el dispositivo todavía no esté registrado.</p>
         </section>
     </div>
 @endsection

@@ -13,5 +13,6 @@ final readonly class PositionResult
         public float $confidence,
         public float $accuracyMeters,
         public array $evidence,
+        public bool $twoAnchor = false,
     ) {}
 }

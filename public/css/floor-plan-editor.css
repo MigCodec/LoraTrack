@@ -389,6 +389,40 @@
     background: #7c3aed;
 }
 
+.ble-detection-marker {
+    position: absolute;
+    z-index: 5;
+    width: 14px;
+    height: 14px;
+    transform: translate(-50%, -50%);
+    border: 3px solid #92400e;
+    border-radius: 50%;
+    background: #fef3c7;
+    box-shadow: 0 0 0 2px white;
+    pointer-events: auto;
+}
+.ble-detection-marker::before { content: ""; position: absolute; inset: -8px; }
+.ble-detection-marker:focus-visible { outline: 2px solid #0f172a; outline-offset: 3px; }
+.ble-detection-marker:hover,
+.ble-detection-marker:focus { z-index: 6; }
+.ble-detection-label {
+    display: none;
+    position: absolute;
+    top: 100%;
+    left: 50%;
+    transform: translateX(-50%);
+    margin-top: 8px;
+    padding: 4px 6px;
+    border-radius: 4px;
+    background: #0f172a;
+    color: #fff;
+    font-size: .75rem;
+    white-space: nowrap;
+    pointer-events: none;
+}
+.ble-detection-marker:hover > .ble-detection-label,
+.ble-detection-marker:focus > .ble-detection-label { display: block; }
+
 .plan-anchor[data-anchor-type="scanner"] > summary > i,
 .plan-anchor[data-anchor-type="scanner"] > i {
     transform: none;

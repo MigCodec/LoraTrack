@@ -276,6 +276,7 @@
                             <script id="floor-plan-3d-markers" type="application/json">{!! Illuminate\Support\Js::encode([
                                 ...$installations->map(fn($installation) => ['kind' => $installation->device->type === 'scanner' ? 'scanner' : 'anchor', 'type' => $installation->device->type, 'name' => $installation->device->name, 'identifier' => $installation->device->identifier, 'x' => (float) $installation->x, 'y' => (float) $installation->y, 'z' => (float) ($installation->z ?? 0.35)]),
                                 ...$assetPositions->map(fn($position) => ['kind' => 'asset', 'name' => $position->asset->name, 'x' => (float) $position->x, 'y' => (float) $position->y, 'z' => (float) ($position->z ?? 0.65)]),
+                                ...$bleDetections->map(fn($detection) => ['kind' => 'detection', 'name' => $detection['name'], 'x' => $detection['x_meters'], 'y' => $detection['y_meters'], 'z' => 0.65]),
                             ]) !!}</script>
                         </div>
                     </div>
@@ -336,6 +337,10 @@
                             @endforeach
                         </div>
                         <div id="saved-asset-overlay" class="absolute inset-0 pointer-events-none" aria-label="Assets posicionados">
+                            @foreach($bleDetections as $detection)
+                                @php($detectionLabel = $detection['name'].' · ±'.round($detection['accuracy_meters'], 1).' m')
+                                <span class="ble-detection-marker" style="left: {{ $detection['x'] * 100 }}%; top: {{ $detection['y'] * 100 }}%" role="img" tabindex="0" aria-label="{{ $detectionLabel }}"><span class="ble-detection-label" aria-hidden="true">{{ $detectionLabel }}</span></span>
+                            @endforeach
                             @foreach($assetPositions as $position)
                                 <span class="plan-asset" style="left: {{ min(100, max(0, (float) $position->x / (float) $selectedPlan->width_meters * 100)) }}%; top: {{ min(100, max(0, (float) $position->y / (float) $selectedPlan->height_meters * 100)) }}%" title="{{ $position->asset->name }}"><x-spatial-marker-icon type="asset"/><small class="sr-only">{{ $position->asset->name }}</small></span>
                             @endforeach

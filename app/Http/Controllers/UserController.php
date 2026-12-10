@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Enums\UserRole;
+use App\Http\Requests\StoreOrganizationUserRequest;
+use App\Identity\CreateOrganizationUser;
 use App\Models\OrganizationInvitation;
 use App\Models\OrganizationMembership;
 use App\Models\User;
@@ -14,7 +16,6 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
-use Illuminate\Validation\Rules\Password;
 use Illuminate\View\View;
 
 class UserController extends Controller
@@ -47,16 +48,19 @@ class UserController extends Controller
         ]);
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(StoreOrganizationUserRequest $request, CreateOrganizationUser $createUser): RedirectResponse
     {
-        $data = $request->validate($this->membershipRules() + ['name' => ['required', 'string', 'max:255'], 'email' => ['required', 'email:rfc', 'max:255'], 'password' => ['required', 'string', Password::min(12)]]);
-        $organization = app(OrganizationContext::class)->organization();
-        $user = User::query()->whereRaw('LOWER(email) = ?', [mb_strtolower($data['email'])])->first();
-        abort_if($user && $organization->memberships()->where('user_id', $user->id)->exists(), 422, 'El usuario ya pertenece a esta organización.');
-        $user ??= User::query()->create(['name' => $data['name'], 'email' => mb_strtolower($data['email']), 'role' => $data['role'], 'password' => $data['password']]);
-        $organization->memberships()->create(['user_id' => $user->id, 'role' => $data['role'], 'expires_at' => $this->expiration($data)]);
+        $data = $request->validated();
+        $createUser->create(
+            app(OrganizationContext::class)->organization(),
+            $data['name'],
+            $data['email'],
+            $data['password'],
+            UserRole::from($data['role']),
+            $this->expiration($data),
+        );
 
-        return back()->with('status', 'Usuario agregado a la organización.');
+        return back()->with('status', 'Usuario creado. Ya puede iniciar sesión con la contraseña indicada.');
     }
 
     public function update(Request $request, User $user): RedirectResponse
