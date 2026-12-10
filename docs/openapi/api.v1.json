@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "LoraTrack · API v1",
-    "description": "Consulta el catálogo, el inventario, el estado de un plano y el historial de posiciones de la organización activa. Para probar las operaciones, inicia sesión en LoraTrack en el mismo navegador."
+    "description": "Consulta el catálogo, inventario, mapas e historial de posiciones. Usa tu sesión de LoraTrack o ingresa un token personal con Authorize. El token accede a la organización en que se creó."
   },
   "servers": [
     {
@@ -18,6 +18,9 @@
         "security": [
           {
             "BrowserSession": []
+          },
+          {
+            "PersonalToken": []
           }
         ],
         "parameters": [
@@ -143,7 +146,7 @@
             }
           },
           "401": {
-            "description": "Sin sesión de LoraTrack."
+            "description": "Sin sesión ni token personal válido."
           },
           "403": {
             "description": "Sin acceso a la organización activa o al mapa."
@@ -170,6 +173,9 @@
         "security": [
           {
             "BrowserSession": []
+          },
+          {
+            "PersonalToken": []
           }
         ],
         "parameters": [
@@ -234,7 +240,7 @@
             }
           },
           "401": {
-            "description": "Sin sesión de LoraTrack."
+            "description": "Sin sesión ni token personal válido."
           },
           "403": {
             "description": "Sin acceso a la organización activa o sin permiso."
@@ -258,6 +264,9 @@
         "security": [
           {
             "BrowserSession": []
+          },
+          {
+            "PersonalToken": []
           }
         ],
         "parameters": [
@@ -322,7 +331,7 @@
             }
           },
           "401": {
-            "description": "Sin sesión de LoraTrack."
+            "description": "Sin sesión ni token personal válido."
           },
           "403": {
             "description": "Sin acceso a la organización activa o sin permiso."
@@ -346,6 +355,9 @@
         "security": [
           {
             "BrowserSession": []
+          },
+          {
+            "PersonalToken": []
           }
         ],
         "parameters": [
@@ -410,7 +422,7 @@
             }
           },
           "401": {
-            "description": "Sin sesión de LoraTrack."
+            "description": "Sin sesión ni token personal válido."
           },
           "403": {
             "description": "Sin acceso a la organización activa o sin permiso."
@@ -434,6 +446,9 @@
         "security": [
           {
             "BrowserSession": []
+          },
+          {
+            "PersonalToken": []
           }
         ],
         "parameters": [
@@ -498,7 +513,7 @@
             }
           },
           "401": {
-            "description": "Sin sesión de LoraTrack."
+            "description": "Sin sesión ni token personal válido."
           },
           "403": {
             "description": "Sin acceso a la organización activa o sin permiso."
@@ -522,6 +537,9 @@
         "security": [
           {
             "BrowserSession": []
+          },
+          {
+            "PersonalToken": []
           }
         ],
         "parameters": [
@@ -686,7 +704,7 @@
             }
           },
           "401": {
-            "description": "Sin sesión de LoraTrack."
+            "description": "Sin sesión ni token personal válido."
           },
           "403": {
             "description": "Sin acceso a la organización activa o sin permiso."
@@ -714,6 +732,9 @@
         "security": [
           {
             "BrowserSession": []
+          },
+          {
+            "PersonalToken": []
           }
         ],
         "parameters": [
@@ -771,7 +792,7 @@
             }
           },
           "401": {
-            "description": "Sin sesión de LoraTrack."
+            "description": "Sin sesión ni token personal válido."
           },
           "403": {
             "description": "Sin acceso a la organización activa o sin permiso."
@@ -799,6 +820,9 @@
         "security": [
           {
             "BrowserSession": []
+          },
+          {
+            "PersonalToken": []
           }
         ],
         "parameters": [
@@ -905,7 +929,7 @@
             }
           },
           "401": {
-            "description": "Sin sesión de LoraTrack."
+            "description": "Sin sesión ni token personal válido."
           },
           "403": {
             "description": "Sin acceso a la organización activa o sin permiso."
@@ -920,6 +944,12 @@
   },
   "components": {
     "securitySchemes": {
+      "PersonalToken": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "LoraTrack personal API token",
+        "description": "Genéralo en Mi perfil → Tokens de API. Introduce solo el token ltp_, sin escribir Bearer."
+      },
       "BrowserSession": {
         "type": "apiKey",
         "in": "cookie",

@@ -7,6 +7,7 @@ use App\Http\Controllers\AlertRuleController;
 use App\Http\Controllers\Api\InventoryController;
 use App\Http\Controllers\Api\MerakiAccessPointIndexController;
 use App\Http\Controllers\Api\PositionExportController;
+use App\Http\Controllers\ApiTokenProfileController;
 use App\Http\Controllers\AssetController;
 use App\Http\Controllers\AssetDeviceAssignmentController;
 use App\Http\Controllers\AssetPhotoController;
@@ -38,6 +39,7 @@ use App\Http\Controllers\TelemetryMacFilterController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\UserInvitationController;
 use App\Http\Controllers\ZoneController;
+use App\Http\Middleware\AuthenticateInternalApi;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/favicon.ico', FaviconController::class)->name('favicon');
@@ -66,8 +68,26 @@ Route::middleware('guest')->group(function (): void {
 Route::get('/invitations/{token}', [InvitationController::class, 'show'])->name('invitations.accept');
 Route::post('/invitations/{token}', [InvitationController::class, 'accept'])->name('invitations.store');
 
+Route::prefix('api/v1')->name('api.')->middleware([AuthenticateInternalApi::class, 'throttle:30,1'])->group(function (): void {
+    Route::middleware('permission:assets.view')->group(function (): void {
+        Route::get('/assets', [InventoryController::class, 'assets'])->name('inventory.assets');
+        Route::get('/catalog/skus', [InventoryController::class, 'skus'])->name('inventory.skus');
+        Route::get('/devices', [InventoryController::class, 'devices'])->name('inventory.devices');
+        Route::get('/assets/{asset}/track', [AssetTrackController::class, 'data'])->name('assets.track');
+    });
+    Route::middleware('permission:maps.view')->group(function (): void {
+        Route::get('/floor-plans', [InventoryController::class, 'floorPlans'])->name('inventory.floor-plans');
+        Route::get('/floor-plans/{floorPlan}/map', [MapController::class, 'data'])->name('map.snapshot');
+        Route::get('/meraki-access-points', MerakiAccessPointIndexController::class)->name('meraki-access-points.index');
+        Route::get('/positions', PositionExportController::class)->name('positions.index');
+    });
+});
+
 Route::middleware('auth')->group(function (): void {
     Route::redirect('/', '/dashboard');
+    Route::get('/profile/api-tokens', [ApiTokenProfileController::class, 'index'])->name('profile.api-tokens.index');
+    Route::post('/profile/api-tokens', [ApiTokenProfileController::class, 'store'])->middleware('throttle:10,1')->name('profile.api-tokens.store');
+    Route::delete('/profile/api-tokens/{token}', [ApiTokenProfileController::class, 'destroy'])->whereUlid('token')->name('profile.api-tokens.destroy');
     Route::get('/dashboard', DashboardController::class)->name('dashboard');
     Route::get('/products', [ProductController::class, 'index'])->name('products.index');
     Route::view('/help/devices', 'help.devices')->name('help.devices');
@@ -78,7 +98,6 @@ Route::middleware('auth')->group(function (): void {
     Route::get('/devices', [DeviceController::class, 'index'])->name('devices.index');
     Route::get('/devices/{device}/ap-history', [DeviceController::class, 'apHistory'])->name('devices.ap-history');
     Route::get('/meraki-access-points', MerakiAccessPointController::class)->name('meraki-access-points.index');
-    Route::get('/api/v1/meraki-access-points', MerakiAccessPointIndexController::class)->name('api.meraki-access-points.index');
     Route::middleware('permission:assets.manage')->group(function (): void {
         Route::get('/assets/create', [AssetController::class, 'create'])->name('assets.create');
         Route::get('/assets/device-options', [AssetController::class, 'deviceOptions'])->name('assets.device-options');
@@ -93,19 +112,6 @@ Route::middleware('auth')->group(function (): void {
     Route::get('/floor-plans', [FloorPlanController::class, 'index'])->name('floor-plans.index');
     Route::get('/floor-plans/{floorPlan}/file', FloorPlanFileController::class)->name('floor-plans.file');
     Route::get('/floor-plans/{floorPlan}/model', FloorPlanModelController::class)->name('floor-plans.model');
-    Route::prefix('api/v1')->name('api.')->middleware('throttle:30,1')->group(function (): void {
-        Route::middleware('permission:assets.view')->group(function (): void {
-            Route::get('/assets', [InventoryController::class, 'assets'])->name('inventory.assets');
-            Route::get('/catalog/skus', [InventoryController::class, 'skus'])->name('inventory.skus');
-            Route::get('/devices', [InventoryController::class, 'devices'])->name('inventory.devices');
-            Route::get('/assets/{asset}/track', [AssetTrackController::class, 'data'])->name('assets.track');
-        });
-        Route::middleware('permission:maps.view')->group(function (): void {
-            Route::get('/floor-plans', [InventoryController::class, 'floorPlans'])->name('inventory.floor-plans');
-            Route::get('/floor-plans/{floorPlan}/map', [MapController::class, 'data'])->name('map.snapshot');
-            Route::get('/positions', PositionExportController::class)->name('positions.index');
-        });
-    });
     Route::get('/map', [MapController::class, 'index'])->middleware('permission:maps.view')->name('map.index');
     Route::get('/map/{floorPlan}/data', [MapController::class, 'data'])->middleware('permission:maps.view')->name('map.data');
     Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])->name('logout');

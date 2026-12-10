@@ -33,7 +33,8 @@ class PublicDocumentationTest extends TestCase
             ->assertOk()
             ->assertSee('swagger-ui-bundle.js', false)
             ->assertSee('data-schema-url="/docs/openapi.json"', false)
-            ->assertSee('Iniciar sesión para probar la API');
+            ->assertSee('Iniciar sesión')
+            ->assertSee('Authorize');
 
         $response = $this->getJson(route('docs.openapi'))->assertOk()
             ->assertJsonPath('openapi', '3.0.3')
@@ -53,7 +54,7 @@ class PublicDocumentationTest extends TestCase
             '/api/v1/meraki-access-points' => 'listMerakiAccessPoints',
         ] as $path => $operationId) {
             $this->assertSame($operationId, $paths[$path]['get']['operationId']);
-            $this->assertSame([['BrowserSession' => []]], $paths[$path]['get']['security']);
+            $this->assertSame([['BrowserSession' => []], ['PersonalToken' => []]], $paths[$path]['get']['security']);
         }
         $this->assertSame(PositionExport::COLUMNS, array_keys($response->json('components.schemas.Position.properties')));
     }

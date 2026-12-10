@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Middleware;
 
+use App\Models\ApiAccessToken;
 use App\Models\Organization;
 use App\Models\OrganizationMembership;
 use App\Tenancy\OrganizationContext;
@@ -17,6 +18,10 @@ class SetOrganizationContext
 {
     public function handle(Request $request, Closure $next): Response
     {
+        if ($request->attributes->has(ApiAccessToken::class)) {
+            return $next($request);
+        }
+
         $user = $request->user();
         if (! $user) {
             return $next($request);

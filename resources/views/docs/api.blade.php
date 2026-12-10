@@ -15,11 +15,13 @@
             <a class="btn-secondary" href="{{ route('docs.index') }}">Volver a documentación</a>
             <a class="action-link" href="{{ route('docs.openapi') }}">OpenAPI JSON</a>
             @auth
+                <a class="action-link" href="{{ route('profile.api-tokens.index') }}">Mis tokens de API</a>
                 <a class="btn-primary" href="{{ route('api.positions.index', ['format' => 'csv']) }}">Descargar CSV de los últimos 7 días</a>
             @else
-                <a class="btn-primary" href="{{ route('login') }}">Iniciar sesión para probar la API</a>
+                <a class="btn-primary" href="{{ route('login') }}">Iniciar sesión</a>
             @endauth
         </nav>
+        <p class="mt-2 text-sm text-slate-600">Puedes usar tu sesión o pulsar <strong>Authorize</strong> e ingresar un token personal.</p>
     </header>
     <main id="swagger-ui" data-schema-url="{{ route('docs.openapi', absolute: false) }}" aria-label="Swagger de la API de LoraTrack"></main>
 </body>

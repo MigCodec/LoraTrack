@@ -75,6 +75,7 @@
                 <p class="truncate text-xs text-white/60">{{ auth()->user()->email }}</p>
                 <p class="mt-1 truncate text-xs text-white/75">{{ app(App\Tenancy\OrganizationContext::class)->organization()?->name }}</p>
                 <p class="mt-1 text-xs text-white/60">{{ auth()->user()->effectiveRole()->label() }}</p>
+                <a class="mt-3 inline-block text-sm text-white/75 hover:text-white" href="{{ route('profile.api-tokens.index') }}">Mi perfil · Tokens de API</a>
                 <form method="POST" action="{{ route('logout') }}" class="mt-3">@csrf<button class="text-sm text-white/75 hover:text-white">Cerrar sesión</button></form>
             </div>
             </div>

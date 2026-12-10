@@ -1,7 +1,7 @@
 <section class="cover">
 <h1>LoraTrack</h1>
 <h2>Customer Technical and User Guide</h2>
-<p><strong>Document version:</strong> 1.9</p>
+<p><strong>Document version:</strong> 1.10</p>
 <p><strong>Classification:</strong> Public product documentation</p>
 </section>
 
@@ -13,7 +13,7 @@
 | --- | --- |
 | Product | LoraTrack |
 | Document type | Customer Technical and User Guide |
-| Document version | 1.9 |
+| Document version | 1.10 |
 | Audience | Users, administrators, engineering, operations, and security teams |
 
 > This documentation describes product capabilities and procedures. References to practices or standards do not constitute certification, independent assurance, or formal customer acceptance.
@@ -248,6 +248,8 @@ This guide describes the functional use of LoraTrack for administrators, supervi
 Access is always restricted to the active organization. Users who belong to multiple organizations must verify the selected context before viewing or modifying information.
 
 Administrators can create a local account under **Users and groups → Create user** by choosing its role and access duration and setting its password. The account can sign in immediately with that password. Email invitations remain available from the same screen.
+
+From **My profile → API tokens**, generate a personal token for the internal API. Select its permissions and optional expiration date. The token works only in the selected organization. You can revoke it from your profile.
 
 ## Primary Navigation
 
@@ -557,7 +559,16 @@ This document summarizes HTTP routes for integrations, operations, and visualiza
 
 Open **Support → Documentation → Open Swagger UI**, or open `/docs/api` on the LoraTrack host. For this deployment, use [Swagger UI](https://v1.loratrack.cl/docs/api). The machine-readable contract is at `/docs/openapi.json`.
 
-Sign in to LoraTrack in the same browser and select the organization to query. Swagger sends the existing session cookie. Every operation applies the active organization boundary. For an HTTP client, send the authenticated LoraTrack session cookie along with the request.
+### Authentication
+
+Use your LoraTrack session in the browser or generate a personal token from **My profile → API tokens**. Choose the API permissions and an expiration date. Leave the date blank for a token without an expiration. Copy the token when it is shown and store it securely. You can revoke it from the same page.
+
+For Swagger, select **Authorize** and paste the token without the `Bearer` prefix. For an HTTP client, send `Authorization: Bearer <personal-token>`. A token always uses the organization where it was created, even if you switch organizations in the browser. Access requires both the permission selected at creation and the same permission in your current membership. Expired tokens, revoked tokens and expired or removed memberships cannot authenticate. These tokens cannot authenticate telemetry webhooks.
+
+```bash
+curl --fail-with-body --header "Authorization: Bearer ${LORATRACK_API_TOKEN}" \
+  "https://v1.loratrack.cl/api/v1/positions?format=csv" --output positions.csv
+```
 
 | Operation | What it returns |
 | --- | --- |

@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="generator" content="tools/build_docs_pdf.py">
-  <meta name="doc-version" content="1.9">
+  <meta name="doc-version" content="1.10">
   <title>LoraTrack - Customer Technical and User Guide</title>
   <style>
 @page {
@@ -93,7 +93,7 @@ li { margin: 2pt 0; }
 <section class="cover">
 <h1>LoraTrack</h1>
 <h2>Customer Technical and User Guide</h2>
-<p><strong>Document version:</strong> 1.9</p>
+<p><strong>Document version:</strong> 1.10</p>
 <p><strong>Classification:</strong> Public product documentation</p>
 </section>
 
@@ -118,7 +118,7 @@ li { margin: 2pt 0; }
 </tr>
 <tr>
 <td>Document version</td>
-<td>1.9</td>
+<td>1.10</td>
 </tr>
 <tr>
 <td>Audience</td>
@@ -462,6 +462,7 @@ li { margin: 2pt 0; }
 </ol>
 <p>Access is always restricted to the active organization. Users who belong to multiple organizations must verify the selected context before viewing or modifying information.</p>
 <p>Administrators can create a local account under <strong>Users and groups → Create user</strong> by choosing its role and access duration and setting its password. The account can sign in immediately with that password. Email invitations remain available from the same screen.</p>
+<p>From <strong>My profile → API tokens</strong>, generate a personal token for the internal API. Select its permissions and optional expiration date. The token works only in the selected organization. You can revoke it from your profile.</p>
 <h2 id="primary-navigation">Primary Navigation</h2>
 <ul>
 <li><strong>Dashboard:</strong> operational status, recent activity, locations, and alerts.</li>
@@ -717,7 +718,12 @@ POST /api/v1/ingest/meraki/{connector}
 </ul>
 <h2 id="interactive-api-reference">Interactive API Reference</h2>
 <p>Open <strong>Support → Documentation → Open Swagger UI</strong>, or open <code>/docs/api</code> on the LoraTrack host. For this deployment, use <a href="https://v1.loratrack.cl/docs/api">Swagger UI</a>. The machine-readable contract is at <code>/docs/openapi.json</code>.</p>
-<p>Sign in to LoraTrack in the same browser and select the organization to query. Swagger sends the existing session cookie. Every operation applies the active organization boundary. For an HTTP client, send the authenticated LoraTrack session cookie along with the request.</p>
+<h3 id="authentication">Authentication</h3>
+<p>Use your LoraTrack session in the browser or generate a personal token from <strong>My profile → API tokens</strong>. Choose the API permissions and an expiration date. Leave the date blank for a token without an expiration. Copy the token when it is shown and store it securely. You can revoke it from the same page.</p>
+<p>For Swagger, select <strong>Authorize</strong> and paste the token without the <code>Bearer</code> prefix. For an HTTP client, send <code>Authorization: Bearer &lt;personal-token&gt;</code>. A token always uses the organization where it was created, even if you switch organizations in the browser. Access requires both the permission selected at creation and the same permission in your current membership. Expired tokens, revoked tokens and expired or removed memberships cannot authenticate. These tokens cannot authenticate telemetry webhooks.</p>
+<pre><code class="language-bash">curl --fail-with-body --header &quot;Authorization: Bearer ${LORATRACK_API_TOKEN}&quot; \
+  &quot;https://v1.loratrack.cl/api/v1/positions?format=csv&quot; --output positions.csv
+</code></pre>
 <table>
 <thead>
 <tr>
@@ -1009,7 +1015,7 @@ Accept: application/json
 <li>tenant-aware validation where applicable.</li>
 </ul>
 <p>Cross-organization access should return 404 or 403 depending on context.</p>
-<h2 id="authentication">Authentication</h2>
+<h2 id="authentication_1">Authentication</h2>
 <h3 id="local-login">Local Login</h3>
 <p>Laravel provides:</p>
 <ul>

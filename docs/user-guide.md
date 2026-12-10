@@ -15,6 +15,8 @@ Access is always restricted to the active organization. Users who belong to mult
 
 Administrators can create a local account under **Users and groups → Create user** by choosing its role and access duration and setting its password. The account can sign in immediately with that password. Email invitations remain available from the same screen.
 
+From **My profile → API tokens**, generate a personal token for the internal API. Select its permissions and optional expiration date. The token works only in the selected organization. You can revoke it from your profile.
+
 ## Primary Navigation
 
 - **Dashboard:** operational status, recent activity, locations, and alerts.
